@@ -136,46 +136,7 @@ export async function GET(
       )
       .orderBy(sql`coalesce((${corsairEntities.data}->>'internalDate')::bigint, 0) ASC`);
 
-    // Verify if the latest message has AI metadata. If not, trigger AI triage on it.
-    if (messages.length > 0) {
-      const latestMsg = messages[messages.length - 1];
-      const latestMetadata = (latestMsg.metadata as any) || {};
-      const hasAiProcessed = !!(latestMetadata.category && latestMetadata.aiSummary);
 
-      if (!hasAiProcessed) {
-        console.log(`[GET Thread Detail] Latest message ${latestMsg.entityId} in thread ${threadId} is missing AI metadata. Processing...`);
-        const latestRaw = (latestMsg.rawData as any) || {};
-        const messageWithId = {
-          ...latestRaw,
-          id: latestMsg.entityId,
-          threadId: threadId,
-          snippet: latestRaw.snippet || "",
-        };
-
-        const { processIncomingEmailAI } = await import("@/server/ai-processor");
-        await processIncomingEmailAI(user.id, latestMsg.entityId, messageWithId);
-
-        // Re-fetch thread messages to get updated metadata
-        messages = await db
-          .select({
-            id: corsairEntities.id,
-            entityId: corsairEntities.entityId,
-            rawData: corsairEntities.data,
-            metadata: corsairEntities.metadata,
-            createdAt: corsairEntities.createdAt,
-          })
-          .from(corsairEntities)
-          .innerJoin(corsairAccounts, eq(corsairEntities.accountId, corsairAccounts.id))
-          .where(
-            and(
-              eq(corsairAccounts.tenantId, user.id),
-              eq(corsairEntities.entityType, "messages"),
-              sql`(${corsairEntities.data}->>'threadId') = ${threadId}`
-            )
-          )
-          .orderBy(sql`coalesce((${corsairEntities.data}->>'internalDate')::bigint, 0) ASC`);
-      }
-    }
 
     const mappedMessages = messages.map((msg) => {
       const gmailPayload = (msg.rawData as any) || {};
