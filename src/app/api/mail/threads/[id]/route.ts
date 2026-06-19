@@ -165,8 +165,14 @@ export async function GET(
       };
     });
 
+    const sortedMessages = mappedMessages.sort((a, b) => {
+      const timeA = isNaN(Number(a.date)) ? new Date(a.date).getTime() : Number(a.date);
+      const timeB = isNaN(Number(b.date)) ? new Date(b.date).getTime() : Number(b.date);
+      return timeA - timeB;
+    });
+
     // Extract the unified/latest metadata for the thread
-    const latestMessage = mappedMessages[mappedMessages.length - 1] || {};
+    const latestMessage = sortedMessages[sortedMessages.length - 1] || {};
     const latestMessageMetadata = latestMessage.metadata || {};
 
     return NextResponse.json({
@@ -174,7 +180,7 @@ export async function GET(
       data: {
         ...latestMessage,
         threadId,
-        messages: mappedMessages,
+        messages: sortedMessages,
         metadata: latestMessageMetadata,
       },
       error: null,

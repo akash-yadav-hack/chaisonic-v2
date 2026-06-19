@@ -38,7 +38,15 @@ export function ContextPaneHeader({
         </div>
         <div className="flex items-center gap-2 justify-between">
           <span className="text-muted-foreground text-xs">To: {thread.to || "Me"}</span>
-          <span className="text-foreground">{new Date(parseInt(thread.date)).toLocaleDateString()}</span>
+          <span className="text-foreground text-xs">
+            {new Date(parseInt(thread.date)).toLocaleString([], {
+              weekday: "short",
+              month: "short",
+              day: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+            })}
+          </span>
         </div>
       </div>
     </div>

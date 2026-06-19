@@ -121,7 +121,12 @@ export function ThreadStream({
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <span className="text-xs text-muted-foreground font-mono hidden sm:inline">
-                      {new Date(parseInt(thread.date)).toLocaleDateString()}
+                      {new Date(parseInt(thread.date)).toLocaleString([], {
+                        month: "short",
+                        day: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
                     </span>
                     <EmailListItemActions
                       thread={thread}
