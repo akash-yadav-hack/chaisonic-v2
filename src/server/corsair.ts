@@ -15,17 +15,16 @@ export const corsair = createCorsair({
       webhookHooks: {
         messageChanged: {
           after: async (ctx: GmailContext, response) => {
-            if (!response.success || response.data?.type !== "messageReceived" || !ctx.tenantId) {
+            if (!response.success || !ctx.tenantId) {
+              return;
+            }
+            const resType = response.data?.type;
+            if (resType !== "messageReceived" && resType !== "messageLabelChanged") {
               return;
             }
             console.log(response)
             try {
-              const res = response.data;
-              if (res.type !== "messageReceived") {
-                return;
-              }
-
-              console.log("[Webhook Info] Received messageReceived event. Fetching latest inbox messages from Google API...");
+              console.log(`[Webhook Info] Received ${resType} event. Fetching latest inbox messages from Google API...`);
               const tenantClient = corsair.withTenant(ctx.tenantId);
 
               // 1. Fetch the latest inbox messages
