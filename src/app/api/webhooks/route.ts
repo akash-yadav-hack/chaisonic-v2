@@ -71,26 +71,22 @@ export async function POST(req: NextRequest) {
 
     console.log(`[Webhook Info] Processing webhook for tenantId: ${tenantId}`);
 
-    // 3. Process the webhook via Corsair in the background (non-blocking)
-    void (async () => {
-      try {
-        const result = await processWebhook(corsair, headers, body, {
-          tenantId,
-        });
-        console.info(
-          "[Webhook Success] Plugin Processed:",
-          result.plugin,
-          result.action,
-        );
-      } catch (err) {
-        console.error("[Webhook Background Processing Error]:", err);
-      }
-    })();
+    try {
+      const result = await processWebhook(corsair, headers, body, {
+        tenantId,
+      });
+      console.info(
+        "[Webhook Success] Plugin Processed:",
+        result.plugin,
+        result.action,
+      );
+    } catch (err) {
+      console.error("[Webhook Processing Error]:", err);
+    }
 
-    // Respond 200 immediately to acknowledge receipt and prevent Google Pub/Sub retry storms
     return NextResponse.json({
       success: true,
-      message: "Webhook accepted for processing",
+      message: "Webhook processed successfully",
     });
   } catch (error) {
     console.error("Next.js Webhook Router Error:", error);
