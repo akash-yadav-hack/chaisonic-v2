@@ -2,7 +2,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { corsairEntities, corsairAccounts } from "@/db/schema";
 import { getAuthenticatedUserOrThrow } from "@/lib/auth";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 
 interface MIMEPart {
   mimeType?: string;
@@ -86,7 +86,7 @@ export async function GET(
       );
     }
 
-    const message = await db
+    const initialMessage = await db
       .select({
         id: corsairEntities.id,
         entityId: corsairEntities.entityId,
@@ -105,79 +105,114 @@ export async function GET(
       )
       .limit(1);
 
-    if (!message || message.length === 0) {
+    if (!initialMessage || initialMessage.length === 0) {
       return NextResponse.json(
         { success: false, error: "Message not found" },
         { status: 404 }
       );
     }
 
-    let msgData = message[0];
-    let metadata = (msgData.metadata as any) || {};
-    const hasAiProcessed = !!(metadata.category && metadata.aiSummary);
+    const initialMsgData = initialMessage[0];
+    const initialRaw = (initialMsgData.rawData as any) || {};
+    const threadId = initialRaw.threadId || initialMsgData.entityId;
 
-    if (!hasAiProcessed) {
-      console.log(`[GET Thread Detail] Message ${messageId} is missing AI metadata. Processing on-demand...`);
-      const gmailPayload = (msgData.rawData as any) || {};
-      const messageWithId = {
-        ...gmailPayload,
-        id: msgData.entityId,
-        threadId: gmailPayload.threadId || msgData.entityId,
-        snippet: gmailPayload.snippet || "",
-      };
-
-      // Import the processor dynamically to avoid circular dependencies if any
-      const { processIncomingEmailAI } = await import("@/server/ai-processor");
-      await processIncomingEmailAI(user.id, msgData.entityId, messageWithId);
-
-      // Re-fetch the message to get the updated metadata
-      const updatedMessage = await db
-        .select({
-          id: corsairEntities.id,
-          entityId: corsairEntities.entityId,
-          rawData: corsairEntities.data,
-          metadata: corsairEntities.metadata,
-          createdAt: corsairEntities.createdAt,
-        })
-        .from(corsairEntities)
-        .innerJoin(corsairAccounts, eq(corsairEntities.accountId, corsairAccounts.id))
-        .where(
-          and(
-            eq(corsairAccounts.tenantId, user.id),
-            eq(corsairEntities.entityId, messageId),
-            eq(corsairEntities.entityType, "messages")
-          )
+    // Fetch all messages belonging to this threadId ordered chronologically
+    let messages = await db
+      .select({
+        id: corsairEntities.id,
+        entityId: corsairEntities.entityId,
+        rawData: corsairEntities.data,
+        metadata: corsairEntities.metadata,
+        createdAt: corsairEntities.createdAt,
+      })
+      .from(corsairEntities)
+      .innerJoin(corsairAccounts, eq(corsairEntities.accountId, corsairAccounts.id))
+      .where(
+        and(
+          eq(corsairAccounts.tenantId, user.id),
+          eq(corsairEntities.entityType, "messages"),
+          sql`(${corsairEntities.data}->>'threadId') = ${threadId}`
         )
-        .limit(1);
+      )
+      .orderBy(sql`coalesce((${corsairEntities.data}->>'internalDate')::bigint, 0) ASC`);
 
-      if (updatedMessage && updatedMessage.length > 0) {
-        msgData = updatedMessage[0];
+    // Verify if the latest message has AI metadata. If not, trigger AI triage on it.
+    if (messages.length > 0) {
+      const latestMsg = messages[messages.length - 1];
+      const latestMetadata = (latestMsg.metadata as any) || {};
+      const hasAiProcessed = !!(latestMetadata.category && latestMetadata.aiSummary);
+
+      if (!hasAiProcessed) {
+        console.log(`[GET Thread Detail] Latest message ${latestMsg.entityId} in thread ${threadId} is missing AI metadata. Processing...`);
+        const latestRaw = (latestMsg.rawData as any) || {};
+        const messageWithId = {
+          ...latestRaw,
+          id: latestMsg.entityId,
+          threadId: threadId,
+          snippet: latestRaw.snippet || "",
+        };
+
+        const { processIncomingEmailAI } = await import("@/server/ai-processor");
+        await processIncomingEmailAI(user.id, latestMsg.entityId, messageWithId);
+
+        // Re-fetch thread messages to get updated metadata
+        messages = await db
+          .select({
+            id: corsairEntities.id,
+            entityId: corsairEntities.entityId,
+            rawData: corsairEntities.data,
+            metadata: corsairEntities.metadata,
+            createdAt: corsairEntities.createdAt,
+          })
+          .from(corsairEntities)
+          .innerJoin(corsairAccounts, eq(corsairEntities.accountId, corsairAccounts.id))
+          .where(
+            and(
+              eq(corsairAccounts.tenantId, user.id),
+              eq(corsairEntities.entityType, "messages"),
+              sql`(${corsairEntities.data}->>'threadId') = ${threadId}`
+            )
+          )
+          .orderBy(sql`coalesce((${corsairEntities.data}->>'internalDate')::bigint, 0) ASC`);
       }
     }
 
-    const gmailPayload = (msgData.rawData as any) || {};
-    const headers = gmailPayload.payload?.headers || [];
+    const mappedMessages = messages.map((msg) => {
+      const gmailPayload = (msg.rawData as any) || {};
+      const headers = gmailPayload.payload?.headers || [];
 
-    const subject = headers.find((h: any) => h.name?.toLowerCase() === "subject")?.value || "(No Subject)";
-    const sender = headers.find((h: any) => h.name?.toLowerCase() === "from")?.value || "(Unknown Sender)";
-    const receiver = headers.find((h: any) => h.name?.toLowerCase() === "to")?.value || "(Unknown Receiver)";
+      const subject = headers.find((h: any) => h.name?.toLowerCase() === "subject")?.value || "(No Subject)";
+      const sender = headers.find((h: any) => h.name?.toLowerCase() === "from")?.value || "(Unknown Sender)";
+      const receiver = headers.find((h: any) => h.name?.toLowerCase() === "to")?.value || "(Unknown Receiver)";
 
-    const body = extractBodyFromPayload(gmailPayload.payload) || gmailPayload.snippet || "";
-    const attachments = extractAttachmentsFromPayload(gmailPayload.payload);
+      const body = extractBodyFromPayload(gmailPayload.payload) || gmailPayload.snippet || "";
+      const attachments = extractAttachmentsFromPayload(gmailPayload.payload);
 
-    return NextResponse.json({
-      success: true,
-      data: {
-        id: msgData.entityId,
+      return {
+        id: msg.entityId,
         sender,
         receiver,
         subject,
         snippet: gmailPayload.snippet || "",
         body,
-        date: gmailPayload.date || msgData.createdAt.toISOString(),
+        date: gmailPayload.date || msg.createdAt.toISOString(),
         attachments: attachments.length > 0 ? attachments : undefined,
-        metadata: msgData.metadata || {},
+        metadata: msg.metadata || {},
         labelIds: gmailPayload.labelIds || [],
+      };
+    });
+
+    // Extract the unified/latest metadata for the thread
+    const latestMessage = mappedMessages[mappedMessages.length - 1] || {};
+    const latestMessageMetadata = latestMessage.metadata || {};
+
+    return NextResponse.json({
+      success: true,
+      data: {
+        ...latestMessage,
+        threadId,
+        messages: mappedMessages,
+        metadata: latestMessageMetadata,
       },
       error: null,
     });
