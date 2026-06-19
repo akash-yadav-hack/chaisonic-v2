@@ -1,0 +1,21 @@
+# Chai Sonic - AI-Native Superhuman Email & Calendar Management
+# https://chaisonic.com
+
+User-agent: *
+Allow: /
+Allow: /login
+Allow: /signup
+Allow: /dashboard
+Allow: /mail
+Allow: /calendar
+
+Disallow: /api/
+Disallow: /admin
+Disallow: /_next/
+Disallow: /callback
+
+# Crawl delay for polite crawling
+Crawl-delay: 1
+
+# Sitemap location
+Sitemap: https://chaisonic.com/sitemap.xml
