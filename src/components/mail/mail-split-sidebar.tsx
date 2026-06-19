@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  Settings,
-  Tag,
-  MoreVertical,
-  Plus,
-} from "lucide-react";
+import { Settings, Tag, MoreVertical, Plus } from "lucide-react";
 import { useState } from "react";
 import { useLabels } from "@/tanstack/queries/mail.query";
 import { useAppStore } from "@/stores/app.store";
@@ -27,7 +22,7 @@ export function MailSplitSidebar({
   activeTab,
   onTabChange,
 }: MailSplitSidebarProps) {
-  const { data: labels } = useLabels();
+  const { data: labels, isLoading } = useLabels();
   const setIsComposeOpen = useAppStore((state) => state.setIsComposeOpen);
 
   const [showSettings, setShowSettings] = useState(false);
@@ -35,15 +30,23 @@ export function MailSplitSidebar({
 
   const gmailLabels = (labels || []) as GmailLabel[];
 
-  // Filter labels to show only main ones in order: INBOX, VIP, NEWSLETTER, SENT
-  const mainLabelNames = ["INBOX", "VIP", "NEWSLETTER", "SENT"];
+  // Filter labels to show only main ones in order: INBOX, VIP, IMPORTANT, NEWSLETTER, SENT, ARCHIVE, SPAM
+  const mainLabelNames = [
+    "INBOX",
+    "VIP",
+    "IMPORTANT",
+    "NEWSLETTER",
+    "SENT",
+    "ARCHIVE",
+    "SPAM",
+  ];
   const mainLabels = mainLabelNames
     .map((name) =>
-      gmailLabels.find((label) => label.data.name.toUpperCase() === name)
+      gmailLabels.find((label) => label.data.name.toUpperCase() === name),
     )
     .filter((label): label is GmailLabel => label !== undefined);
   const additionalLabels = gmailLabels.filter(
-    (label) => !mainLabelNames.includes(label.data.name.toUpperCase())
+    (label) => !mainLabelNames.includes(label.data.name.toUpperCase()),
   );
 
   return (
@@ -77,7 +80,10 @@ export function MailSplitSidebar({
                   <Tag className="h-3.5 w-3.5" />
                 </Button>
                 {additionalLabels.length > 0 && (
-                  <Popover open={showMoreLabels} onOpenChange={setShowMoreLabels}>
+                  <Popover
+                    open={showMoreLabels}
+                    onOpenChange={setShowMoreLabels}
+                  >
                     <PopoverTrigger asChild>
                       <Button
                         variant="ghost"
@@ -88,24 +94,30 @@ export function MailSplitSidebar({
                         <MoreVertical className="h-3.5 w-3.5" />
                       </Button>
                     </PopoverTrigger>
-                    <PopoverContent className="w-56 p-1.5" align="start" side="right">
+                    <PopoverContent
+                      className="w-56 p-1.5"
+                      align="start"
+                      side="right"
+                    >
                       <div className="space-y-0.5">
                         {additionalLabels.map((label) => {
-                          const isActive = activeTab === label.data.id;
+                          const isActive = activeTab.toUpperCase() === label.data.name.toUpperCase();
                           const unreadCount = label.data.threadsUnread || 0;
                           return (
                             <Button
                               key={label.id}
                               variant={isActive ? "default" : "ghost"}
                               onClick={() => {
-                                onTabChange(label.data.id);
+                                onTabChange(label.data.name.toUpperCase());
                                 setShowMoreLabels(false);
                               }}
                               className="w-full justify-between gap-3 px-2.5 h-9 font-medium text-xs"
                             >
                               <div className="flex items-center gap-2 min-w-0">
                                 <Tag className="h-3.5 w-3.5 shrink-0" />
-                                <span className="truncate">{label.data.name}</span>
+                                <span className="truncate">
+                                  {label.data.name}
+                                </span>
                               </div>
                               {unreadCount > 0 && (
                                 <span
@@ -128,17 +140,26 @@ export function MailSplitSidebar({
             </div>
 
             <div className="space-y-0.5">
-              {mainLabels.length === 0 ? (
-                <div className="px-2.5 py-2 text-xs text-muted-foreground italic">No labels found</div>
+              {isLoading ? (
+                <div className="space-y-1 px-1">
+                  <div className="h-8 w-full animate-pulse rounded bg-muted/40" />
+                  <div className="h-8 w-full animate-pulse rounded bg-muted/40" />
+                  <div className="h-8 w-full animate-pulse rounded bg-muted/40" />
+                  <div className="h-8 w-full animate-pulse rounded bg-muted/40" />
+                </div>
+              ) : mainLabels.length === 0 ? (
+                <div className="px-2.5 py-2 text-xs text-muted-foreground italic">
+                  No labels found
+                </div>
               ) : (
                 mainLabels.map((label) => {
-                  const isActive = activeTab === label.data.id;
+                  const isActive = activeTab.toUpperCase() === label.data.name.toUpperCase();
                   const unreadCount = label.data.threadsUnread || 0;
                   return (
                     <Button
                       key={label.id}
                       variant={isActive ? "default" : "ghost"}
-                      onClick={() => onTabChange(label.data.id)}
+                      onClick={() => onTabChange(label.data.name.toUpperCase())}
                       className="w-full justify-between gap-3 px-2.5 h-9 font-medium text-xs"
                     >
                       <div className="flex items-center gap-2 min-w-0">
@@ -164,7 +185,7 @@ export function MailSplitSidebar({
         </div>
 
         {/* Bottom Section: Utility Items */}
-        <div className="p-3 border-t border-border/40">
+        <div className="p-2 border-t border-border">
           <Button
             variant="ghost"
             onClick={() => setShowSettings(true)}

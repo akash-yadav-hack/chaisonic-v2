@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
       apiKey: process.env.OPENROUTER_API_KEY,
     });
 
-    const model = openrouter("google/gemini-2.5-flash");
+    const model = openrouter("mistralai/mistral-nemo");
 
     // 4. Run LLM agent loops with system instructions
     const systemPrompt = `You are Chaisonic AI assistant, a fast and hyper-focused AI agent helping the user manage their email and calendar.

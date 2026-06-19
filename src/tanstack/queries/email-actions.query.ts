@@ -1,19 +1,31 @@
+import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { emailActionsClient } from "@/tanstack/clients";
-import type {
-  BulkEmailActionPayload,
-  EmailActionPayload,
-  LabelActionPayload,
-} from "@/types";
+
 import { mailKeys } from "./mail.query";
 
 export const useEmailAction = () => {
   const queryClient = useQueryClient();
+  const router = useRouter();
 
   return useMutation({
     mutationFn: emailActionsClient.action,
-    onSuccess: () => {
+    onSuccess: (data, variables) => {
       queryClient.invalidateQueries({ queryKey: mailKeys.allThreads });
+
+      const action = variables.action;
+      const params = new URLSearchParams(window.location.search);
+      if (action === "archive") {
+        params.set("tab", "ARCHIVE");
+        params.set("page", "1");
+        params.delete("threadId");
+        router.push(`/mail?${params.toString()}`);
+      } else if (action === "star") {
+        params.set("tab", "IMPORTANT");
+        params.set("page", "1");
+        params.delete("threadId");
+        router.push(`/mail?${params.toString()}`);
+      }
     },
   });
 };

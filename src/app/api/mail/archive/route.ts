@@ -17,12 +17,14 @@ export async function POST(request: NextRequest) {
     const { threadId, isArchived } = archiveSchema.parse(body);
 
     const newCategory = isArchived ? "archive" : "inbox";
+    const labelIdsToSet = isArchived ? ["ARCHIVE"] : ["INBOX"];
 
-    // Update metadata for all entities with this threadId
+    // Update metadata and labelIds for all entities with this threadId
     await db
       .update(corsairEntities)
       .set({
         metadata: sql`jsonb_set(${corsairEntities.metadata}, '{category}', '"${newCategory}"')`,
+        data: sql`jsonb_set(${corsairEntities.data}, '{labelIds}', ${JSON.stringify(labelIdsToSet)}::jsonb)`,
       })
       .where(
         and(

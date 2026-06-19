@@ -1,6 +1,14 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Clock, Loader2, Mail, Search, Star } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Loader2,
+  Mail,
+  Search,
+  Star,
+} from "lucide-react";
 import { getEmailPreview } from "@/lib/preview";
 import { useMailStore } from "@/stores/mail.store";
 import type { Thread } from "@/types";
@@ -40,7 +48,7 @@ export function ThreadStream({
   const snoozedThreads = useMailStore((state) => state.snoozedThreads);
 
   return (
-    <div className="flex flex-1 flex-col border-r border-border bg-card/20 md:w-3/5 overflow-hidden">
+    <div className="flex w-full flex-col border-r border-border bg-card/20 overflow-hidden">
       {/* Advanced Search Input Bar */}
       <div className="flex h-14 items-center border-b border-border px-6 gap-3 shrink-0">
         <Search className="h-4 w-4 text-muted-foreground" />
@@ -68,7 +76,7 @@ export function ThreadStream({
       {/* Threads Stream List */}
       <div className="flex-1 overflow-y-auto p-4 space-y-1">
         {isLoading ? (
-          <div className="flex h-full flex-col items-center justify-center text-muted-foreground py-16">
+          <div className="flex h-full w-full flex-col items-center justify-center text-muted-foreground py-16">
             <Loader2 className="h-6 w-6 animate-spin text-primary mb-3" />
             <p className="text-xs text-muted-foreground font-medium">
               Fetching messages...
@@ -91,10 +99,11 @@ export function ThreadStream({
               <div
                 key={thread.threadId}
                 onClick={() => onSelect(index)}
-                className={`group relative flex flex-col gap-1.5 rounded-xl p-4 cursor-pointer border transition-all text-left ${isSelected
+                className={`group relative flex flex-col gap-1.5 rounded-xl p-4 cursor-pointer border transition-all text-left ${
+                  isSelected
                     ? "bg-muted/60 border-border/80 text-foreground"
                     : "bg-transparent border-transparent hover:bg-muted/20 text-muted-foreground"
-                  }`}
+                }`}
               >
                 {/* Visual Left highlight line for active row selection */}
                 {isSelected && (
@@ -115,7 +124,7 @@ export function ThreadStream({
                       {new Date(parseInt(thread.date)).toLocaleDateString()}
                     </span>
                     <EmailListItemActions
-                      threadId={thread.threadId}
+                      thread={thread}
                       showOnHover={true}
                     />
                   </div>
@@ -131,14 +140,30 @@ export function ThreadStream({
                 </div>
 
                 {/* Message info badge */}
-                <div className="flex items-center gap-1.5 pt-1.5">
-                  <span className="rounded-md bg-muted px-1.5 py-0.5 text-[9px] font-mono text-muted-foreground/80 border border-border/40">
-                    To: {thread.to?.split("<")[0].trim() || "me"}
-                  </span>
+                <div className="flex items-center justify-between gap-1.5 pt-1.5">
+                  <div className="flex items-center gap-1.5">
+                    <span className="rounded-md bg-muted px-1.5 py-0.5 text-[9px] font-mono text-muted-foreground/80 border border-border/40">
+                      To: {thread.to?.split("<")[0].trim() || "me"}
+                    </span>
 
-                  <span className="rounded-md bg-muted px-1.5 py-0.5 text-[9px] font-mono text-muted-foreground/80 border border-border/40">
-                    ID: {thread.threadId.slice(0, 8)}
-                  </span>
+                    <span className="rounded-md bg-muted px-1.5 py-0.5 text-[9px] font-mono text-muted-foreground/80 border border-border/40">
+                      ID: {thread.threadId.slice(0, 8)}
+                    </span>
+                  </div>
+
+                  {thread.priority && (
+                    <span
+                      className={`rounded-md px-1.5 py-0.5 text-[9px] font-mono font-bold border ${
+                        thread.priority.toUpperCase() === "HIGH"
+                          ? "bg-red-500/10 text-red-500 border-red-500/20"
+                          : thread.priority.toUpperCase() === "MEDIUM"
+                            ? "bg-amber-500/10 text-amber-500 border-amber-500/20"
+                            : "bg-slate-500/10 text-slate-400 border-slate-500/20"
+                      }`}
+                    >
+                      {thread.priority.toUpperCase()}
+                    </span>
+                  )}
                 </div>
               </div>
             );
@@ -166,7 +191,9 @@ export function ThreadStream({
             <button
               onClick={onNextPage}
               disabled={!pagination.hasNextPage}
-              title={!pagination.hasNextPage ? "No more emails" : "Load next page"}
+              title={
+                !pagination.hasNextPage ? "No more emails" : "Load next page"
+              }
               className="flex items-center gap-1 px-3 py-1.5 rounded border border-border text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:enabled:bg-muted transition-all"
             >
               <span className="hidden sm:inline">Next</span>

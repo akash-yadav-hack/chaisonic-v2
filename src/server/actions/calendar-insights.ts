@@ -119,7 +119,7 @@ Focus blocks should be realistic and based on actual calendar patterns.`;
 
   try {
     const { object: insights } = await generateObject({
-      model: openrouter("google/gemini-2.5-flash"),
+      model: openrouter("mistralai/mistral-nemo"),
       schema: insightsSchema,
       prompt: analysisPrompt,
     });

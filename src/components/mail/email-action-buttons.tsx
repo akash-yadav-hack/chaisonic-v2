@@ -17,14 +17,21 @@ interface EmailActionButtonsProps {
   threadId: string;
   showLabels?: boolean;
   onLabelClick?: () => void;
+  fullMessage?: any;
 }
 
 export function EmailActionButtons({
   threadId,
   showLabels = false,
   onLabelClick,
+  fullMessage,
 }: EmailActionButtonsProps) {
   const actionMutation = useEmailAction();
+
+  const labelIds: string[] = fullMessage?.labelIds || [];
+
+  const isStarred = labelIds.includes("IMPORTANT");
+  const isArchived = labelIds.includes("ARCHIVE");
 
   const handleAction = async (action: string) => {
     try {
@@ -53,16 +60,16 @@ export function EmailActionButtons({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
         {/* Star */}
-        <DropdownMenuCheckboxItem onCheckedChange={() => handleAction("star")}>
-          <Star className="h-4 w-4 mr-2" />
-          Add star
-        </DropdownMenuCheckboxItem>
+        <DropdownMenuItem onClick={() => handleAction(isStarred ? "unstar" : "star")}>
+          <Star className={`h-4 w-4 mr-2 ${isStarred ? "fill-yellow-500 text-yellow-500" : ""}`} />
+          {isStarred ? "Starred" : "Add star"}
+        </DropdownMenuItem>
 
         {/* Archive */}
-        <DropdownMenuCheckboxItem onCheckedChange={() => handleAction("archive")}>
+        <DropdownMenuItem onClick={() => handleAction(isArchived ? "unarchive" : "archive")}>
           <Archive className="h-4 w-4 mr-2" />
-          Archive
-        </DropdownMenuCheckboxItem>
+          {isArchived ? "Remove from archived" : "Archive"}
+        </DropdownMenuItem>
 
         {showLabels && onLabelClick && (
           <>

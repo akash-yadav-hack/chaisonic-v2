@@ -15,7 +15,9 @@ interface ContextPaneProps {
 
 export function ContextPane({ thread, onArchive }: ContextPaneProps) {
   // Fetch full message details with body and attachments
-  const { data: fullMessage, isLoading } = useThreadMessage(thread?.messageId || null);
+  const { data: fullMessage, isLoading } = useThreadMessage(
+    thread?.messageId || null,
+  );
 
   if (!thread) {
     return (
@@ -31,11 +33,19 @@ export function ContextPane({ thread, onArchive }: ContextPaneProps) {
   }
 
   return (
-    <div className="hidden flex-col bg-card/5 md:flex md:w-2/5 overflow-hidden border-l border-border h-full">
-      <ContextPaneHeader thread={thread} onArchive={onArchive} />
+    <div className="hidden flex-col bg-card/5 md:flex w-full overflow-hidden border-l border-border h-full">
+      <ContextPaneHeader thread={thread} onArchive={onArchive} fullMessage={fullMessage} />
       <ContextPaneSummary thread={thread} fullMessage={fullMessage} />
-      <ContextPaneMessages thread={thread} fullMessage={fullMessage} isLoading={isLoading} />
-      <ContextPaneDraft thread={thread} fullMessage={fullMessage} onSmartReply={() => {}} />
+      <ContextPaneMessages
+        thread={thread}
+        fullMessage={fullMessage}
+        isLoading={isLoading}
+      />
+      <ContextPaneDraft
+        thread={thread}
+        fullMessage={fullMessage}
+        onSmartReply={() => {}}
+      />
     </div>
   );
 }

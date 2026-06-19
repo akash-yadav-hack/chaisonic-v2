@@ -5,10 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { useThreadsRealtime } from "@/hooks/useThreadsRealtime";
 import { useUserStore } from "@/stores/user.store";
-import {
-  useArchiveMutation,
-  useThreads,
-} from "@/tanstack/queries/mail.query";
+import { useArchiveMutation, useThreads } from "@/tanstack/queries/mail.query";
 import type { Thread } from "@/types";
 import { ContextPane } from "./context-pane";
 import { MailSplitSidebar } from "./mail-split-sidebar";
@@ -31,7 +28,11 @@ export function MailView() {
   const selectedThreadId = searchParams.get("threadId");
 
   // Fetch threads for the selected label
-  const { data: threads = [], pagination, isLoading } = useThreads(labelId, page);
+  const {
+    data: threads = [],
+    pagination,
+    isLoading,
+  } = useThreads(labelId, page);
 
   // Core helper to modify URL state without dropping existing context variables
   const updateSearchParams = (updates: Record<string, string | null>) => {
@@ -56,7 +57,9 @@ export function MailView() {
   });
 
   // Locate the actively highlighted conversation data card using the URL key anchor token pointer
-  const selectedThread = filteredThreads.find((t) => t.threadId === selectedThreadId) || filteredThreads[0];
+  const selectedThread =
+    filteredThreads.find((t) => t.threadId === selectedThreadId) ||
+    filteredThreads[0];
 
   const handleSelectThread = (index: number) => {
     const threadId = filteredThreads[index]?.threadId;
@@ -91,7 +94,8 @@ export function MailView() {
           toast("Conversation archived", {
             action: {
               label: "Undo",
-              onClick: () => archiveMutation.mutate({ threadId, isArchived: false }),
+              onClick: () =>
+                archiveMutation.mutate({ threadId, isArchived: false }),
             },
           });
         },
@@ -103,13 +107,17 @@ export function MailView() {
     const ids = filteredThreads.map((t) => t.threadId);
     if (ids.length === 0) return;
 
-    ids.forEach((threadId) => archiveMutation.mutate({ threadId, isArchived: true }));
+    ids.forEach((threadId) =>
+      archiveMutation.mutate({ threadId, isArchived: true }),
+    );
 
     toast.success(`Batch archived ${ids.length} conversations`, {
       action: {
         label: "Undo All",
         onClick: () => {
-          ids.forEach((threadId) => archiveMutation.mutate({ threadId, isArchived: false }));
+          ids.forEach((threadId) =>
+            archiveMutation.mutate({ threadId, isArchived: false }),
+          );
           toast.success("Batch archive undone");
         },
       },
@@ -119,12 +127,9 @@ export function MailView() {
   // Snoozed count would come from a dedicated "SNOOZED" label query if needed
 
   return (
-    <div className="flex flex-1 overflow-hidden bg-background h-full w-full">
+    <div className="grid grid-cols-1 md:grid-cols-[14rem_0.9fr_1fr] h-full w-full overflow-hidden bg-background">
       {/* Left Menu Tab Channels Panel */}
-      <MailSplitSidebar
-        activeTab={labelId}
-        onTabChange={handleTabChange}
-      />
+      <MailSplitSidebar activeTab={labelId} onTabChange={handleTabChange} />
 
       {/* Center Main Stream Content Cards List */}
       <ThreadStream
@@ -141,10 +146,7 @@ export function MailView() {
       />
 
       {/* Right Chronological Detail Interaction View Panel */}
-      <ContextPane
-        thread={selectedThread}
-        onArchive={handleArchive}
-      />
+      <ContextPane thread={selectedThread} onArchive={handleArchive} />
     </div>
   );
 }

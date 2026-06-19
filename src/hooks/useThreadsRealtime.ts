@@ -19,12 +19,12 @@ export function useThreadsRealtime(userId: string | undefined) {
       .on(
         "postgres_changes",
         {
-          event: "INSERT",
+          event: "*", // Listen to INSERT, UPDATE, and DELETE
           schema: "public",
           table: "corsair_entities",
         },
         (payload) => {
-          const newData = payload.new;
+          const newData = payload.new as any;
           const entityType = newData?.entity_type;
 
           // Only process gmail messages
@@ -32,11 +32,11 @@ export function useThreadsRealtime(userId: string | undefined) {
             // Debounce invalidation to avoid rapid cache updates
             clearTimeout(debounceTimerRef.current);
             debounceTimerRef.current = setTimeout(() => {
-              console.log("[Realtime] New email detected - invalidating threads query");
+              console.log("[Realtime] Cache update detected - invalidating threads query");
               queryClient.invalidateQueries({
                 queryKey: ["mail", "threads"],
               });
-            }, 300);
+            }, 500);
           }
         }
       )

@@ -1,3 +1,4 @@
+import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SendEmailRequest } from "@/types";
 import { mailClient } from "../clients";
@@ -94,6 +95,7 @@ export const useRules = () =>
 
 export const useArchiveMutation = () => {
   const queryClient = useQueryClient();
+  const router = useRouter();
   return useMutation({
     mutationFn: async ({
       threadId,
@@ -102,9 +104,17 @@ export const useArchiveMutation = () => {
       threadId: string;
       isArchived: boolean;
     }) => await mailClient.archiveThread(threadId, isArchived),
-    onSuccess: () => {
+    onSuccess: (data, variables) => {
       // Invalidate all tab caches since archiving moves a thread across categories
       queryClient.invalidateQueries({ queryKey: mailKeys.allThreads });
+
+      if (variables.isArchived) {
+        const params = new URLSearchParams(window.location.search);
+        params.set("tab", "ARCHIVE");
+        params.set("page", "1");
+        params.delete("threadId");
+        router.push(`/mail?${params.toString()}`);
+      }
     },
   });
 };

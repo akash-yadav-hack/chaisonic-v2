@@ -8,10 +8,7 @@ import {
   useLabels,
   useUpdateLabelMutation,
 } from "@/tanstack/queries/mail.query";
-import {
-  usePreferences,
-  useUpdatePreferences,
-} from "@/tanstack/queries";
+import { usePreferences, useUpdatePreferences } from "@/tanstack/queries";
 import type { GmailLabel } from "@/types";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,6 +16,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -35,26 +33,46 @@ type SettingsTab = "general" | "labels";
 export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
   const [activeTab, setActiveTab] = useState<SettingsTab>("general");
   const [newLabelName, setNewLabelName] = useState("");
-  const [newLabelListVisibility, setNewLabelListVisibility] = useState<"labelShow" | "labelHide" | "labelShowIfUnread">("labelShow");
-  const [newMessageListVisibility, setNewMessageListVisibility] = useState<"show" | "hide">("show");
+  const [newLabelListVisibility, setNewLabelListVisibility] = useState<
+    "labelShow" | "labelHide" | "labelShowIfUnread"
+  >("labelShow");
+  const [newMessageListVisibility, setNewMessageListVisibility] = useState<
+    "show" | "hide"
+  >("show");
   const [editingLabel, setEditingLabel] = useState<GmailLabel | null>(null);
   const [editLabelName, setEditLabelName] = useState("");
-  const [editLabelListVisibility, setEditLabelListVisibility] = useState<"labelShow" | "labelHide" | "labelShowIfUnread">("labelShow");
-  const [editMessageListVisibility, setEditMessageListVisibility] = useState<"show" | "hide">("show");
+  const [editLabelListVisibility, setEditLabelListVisibility] = useState<
+    "labelShow" | "labelHide" | "labelShowIfUnread"
+  >("labelShow");
+  const [editMessageListVisibility, setEditMessageListVisibility] = useState<
+    "show" | "hide"
+  >("show");
 
-  const { data: labels = [], refetch: refetchLabels } = useLabels();
+  const {
+    data: labels = [],
+    isLoading: isLoadingLabels,
+    refetch: refetchLabels,
+  } = useLabels();
   const { data: preferences } = usePreferences();
 
   const createLabelMutation = useCreateLabelMutation();
   const updateLabelMutation = useUpdateLabelMutation();
   const updatePreferencesMutation = useUpdatePreferences();
 
-  const [autoDraft, setAutoDraft] = useState(preferences?.isAutoDraftEnabled ?? true);
-  const [autoTriage, setAutoTriage] = useState(preferences?.isAutoTriageEnabled ?? true);
-  const [autoReply, setAutoReply] = useState(preferences?.isAutoReplyEnabled ?? false);
-  const [snoozeHour, setSnoozeHour] = useState(preferences?.defaultSnoozeHour ?? "09:00");
+  const [autoDraft, setAutoDraft] = useState(
+    preferences?.isAutoDraftEnabled ?? true,
+  );
+  const [autoTriage, setAutoTriage] = useState(
+    preferences?.isAutoTriageEnabled ?? true,
+  );
+  const [autoReply, setAutoReply] = useState(
+    preferences?.isAutoReplyEnabled ?? false,
+  );
+  const [snoozeHour, setSnoozeHour] = useState(
+    preferences?.defaultSnoozeHour ?? "09:00",
+  );
   const [reminderDays, setReminderDays] = useState(
-    preferences?.followUpReminderDays ?? "3"
+    preferences?.followUpReminderDays ?? "3",
   );
 
   const handleCreateLabel = async (e: React.FormEvent) => {
@@ -79,14 +97,24 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
           toast.success("Label created successfully!");
         },
         onError: (error) => {
-          const message = error instanceof Error ? error.message : "Failed to create label";
+          const message =
+            error instanceof Error ? error.message : "Failed to create label";
           toast.error(message);
         },
       },
     );
   };
 
-  const isSystemLabel = (label: GmailLabel) => label.data.id === "INBOX" || label.data.id === "SENT" || label.data.id === "SPAM" || label.data.id === "TRASH" || label.data.id === "DRAFT" || label.data.id === "IMPORTANT" || label.data.id === "STARRED" || label.data.id === "UNREAD" || label.data.id === "SNOOZE";
+  const isSystemLabel = (label: GmailLabel) =>
+    label.data.id === "INBOX" ||
+    label.data.id === "SENT" ||
+    label.data.id === "SPAM" ||
+    label.data.id === "TRASH" ||
+    label.data.id === "DRAFT" ||
+    label.data.id === "IMPORTANT" ||
+    label.data.id === "STARRED" ||
+    label.data.id === "UNREAD" ||
+    label.data.id === "SNOOZE";
 
   const handleEditLabel = (label: GmailLabel) => {
     if (isSystemLabel(label)) {
@@ -95,8 +123,12 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
     }
     setEditingLabel(label);
     setEditLabelName(label.data.name);
-    setEditLabelListVisibility((label.data.labelListVisibility || "labelShow") as any);
-    setEditMessageListVisibility((label.data.messageListVisibility || "show") as any);
+    setEditLabelListVisibility(
+      (label.data.labelListVisibility || "labelShow") as any,
+    );
+    setEditMessageListVisibility(
+      (label.data.messageListVisibility || "show") as any,
+    );
   };
 
   const handleSaveEditLabel = async (e: React.FormEvent) => {
@@ -121,7 +153,8 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
           toast.success("Label updated successfully!");
         },
         onError: (error) => {
-          const message = error instanceof Error ? error.message : "Failed to update label";
+          const message =
+            error instanceof Error ? error.message : "Failed to update label";
           toast.error(message);
         },
       },
@@ -130,7 +163,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
 
   const handleTogglePref = async (
     key: "isAutoDraftEnabled" | "isAutoTriageEnabled" | "isAutoReplyEnabled",
-    value: boolean
+    value: boolean,
   ) => {
     try {
       await updatePreferencesMutation.mutateAsync({
@@ -138,14 +171,15 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
       });
       toast.success("Preference updated");
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Failed to update";
+      const message =
+        error instanceof Error ? error.message : "Failed to update";
       toast.error(message);
     }
   };
 
   const handleUpdateTime = async (
     key: "defaultSnoozeHour" | "followUpReminderDays",
-    value: string
+    value: string,
   ) => {
     try {
       await updatePreferencesMutation.mutateAsync({
@@ -153,7 +187,8 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
       });
       toast.success("Preference updated");
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Failed to update";
+      const message =
+        error instanceof Error ? error.message : "Failed to update";
       toast.error(message);
     }
   };
@@ -178,10 +213,11 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
           <nav className="space-y-1 flex-1">
             <button
               onClick={() => setActiveTab("general")}
-              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all ${activeTab === "general"
-                ? "bg-primary text-primary-foreground"
-                : "text-foreground hover:bg-muted"
-                }`}
+              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all ${
+                activeTab === "general"
+                  ? "bg-primary text-primary-foreground"
+                  : "text-foreground hover:bg-muted"
+              }`}
             >
               <Settings className="h-4 w-4" />
               <span>General</span>
@@ -189,10 +225,11 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
 
             <button
               onClick={() => setActiveTab("labels")}
-              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all ${activeTab === "labels"
-                ? "bg-primary text-primary-foreground"
-                : "text-foreground hover:bg-muted"
-                }`}
+              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all ${
+                activeTab === "labels"
+                  ? "bg-primary text-primary-foreground"
+                  : "text-foreground hover:bg-muted"
+              }`}
             >
               <Tag className="h-4 w-4" />
               <span>Labels</span>
@@ -230,7 +267,10 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                       checked={autoDraft}
                       onCheckedChange={(checked) => {
                         setAutoDraft(checked as boolean);
-                        handleTogglePref("isAutoDraftEnabled", checked as boolean);
+                        handleTogglePref(
+                          "isAutoDraftEnabled",
+                          checked as boolean,
+                        );
                       }}
                     />
                   </div>
@@ -249,7 +289,10 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                       checked={autoTriage}
                       onCheckedChange={(checked) => {
                         setAutoTriage(checked as boolean);
-                        handleTogglePref("isAutoTriageEnabled", checked as boolean);
+                        handleTogglePref(
+                          "isAutoTriageEnabled",
+                          checked as boolean,
+                        );
                       }}
                     />
                   </div>
@@ -268,14 +311,20 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                       checked={autoReply}
                       onCheckedChange={(checked) => {
                         setAutoReply(checked as boolean);
-                        handleTogglePref("isAutoReplyEnabled", checked as boolean);
+                        handleTogglePref(
+                          "isAutoReplyEnabled",
+                          checked as boolean,
+                        );
                       }}
                     />
                   </div>
 
                   {/* Default Snooze Hour */}
                   <div className="space-y-2">
-                    <Label htmlFor="snooze-hour" className="text-sm font-medium">
+                    <Label
+                      htmlFor="snooze-hour"
+                      className="text-sm font-medium"
+                    >
                       Default Snooze Time
                     </Label>
                     <Input
@@ -292,7 +341,10 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
 
                   {/* Follow-up Reminder Days */}
                   <div className="space-y-2">
-                    <Label htmlFor="reminder-days" className="text-sm font-medium">
+                    <Label
+                      htmlFor="reminder-days"
+                      className="text-sm font-medium"
+                    >
                       Follow-up Reminder (days)
                     </Label>
                     <Input
@@ -303,7 +355,10 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                       value={reminderDays}
                       onChange={(e) => {
                         setReminderDays(e.target.value);
-                        handleUpdateTime("followUpReminderDays", e.target.value);
+                        handleUpdateTime(
+                          "followUpReminderDays",
+                          e.target.value,
+                        );
                       }}
                       className="h-9"
                     />
@@ -326,9 +381,14 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                   </p>
                 </div>
 
-                {/* Labels List */}
                 <div className="space-y-2 max-h-80 overflow-y-auto">
-                  {labels.length > 0 ? (
+                  {isLoadingLabels ? (
+                    <div className="space-y-2 p-1">
+                      <div className="h-12 w-full animate-pulse rounded bg-muted/40 border border-border/40" />
+                      <div className="h-12 w-full animate-pulse rounded bg-muted/40 border border-border/40" />
+                      <div className="h-12 w-full animate-pulse rounded bg-muted/40 border border-border/40" />
+                    </div>
+                  ) : labels.length > 0 ? (
                     labels.map((label: any) => (
                       <div
                         key={label.id}
@@ -338,7 +398,10 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                           {label.data?.color?.backgroundColor && (
                             <div
                               className="w-2.5 h-2.5 rounded-full shrink-0"
-                              style={{ backgroundColor: label.data.color.backgroundColor }}
+                              style={{
+                                backgroundColor:
+                                  label.data.color.backgroundColor,
+                              }}
                             />
                           )}
                           <div className="flex-1 min-w-0">
@@ -401,41 +464,63 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                     <select
                       id="label-list-vis"
                       value={newLabelListVisibility}
-                      onChange={(e) => setNewLabelListVisibility(e.target.value as any)}
+                      onChange={(e) =>
+                        setNewLabelListVisibility(e.target.value as any)
+                      }
                       className="w-full bg-background rounded-lg border border-border px-3 py-2 text-sm outline-none focus:border-primary/50"
                     >
-                      <option value="labelShow">Show - Always visible in sidebar</option>
-                      <option value="labelHide">Hide - Hidden in "More" dropdown</option>
-                      <option value="labelShowIfUnread">Show if Unread - Only visible when unread</option>
+                      <option value="labelShow">
+                        Show - Always visible in sidebar
+                      </option>
+                      <option value="labelHide">
+                        Hide - Hidden in "More" dropdown
+                      </option>
+                      <option value="labelShowIfUnread">
+                        Show if Unread - Only visible when unread
+                      </option>
                     </select>
                     <p className="text-xs text-muted-foreground">
-                      Decide if your Left Sidebar Menu Item should be hidden or visible.
+                      Decide if your Left Sidebar Menu Item should be hidden or
+                      visible.
                     </p>
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="msg-list-vis">Thread Badge Visibility</Label>
+                    <Label htmlFor="msg-list-vis">
+                      Thread Badge Visibility
+                    </Label>
                     <select
                       id="msg-list-vis"
                       value={newMessageListVisibility}
-                      onChange={(e) => setNewMessageListVisibility(e.target.value as any)}
+                      onChange={(e) =>
+                        setNewMessageListVisibility(e.target.value as any)
+                      }
                       className="w-full bg-background rounded-lg border border-border px-3 py-2 text-sm outline-none focus:border-primary/50"
                     >
-                      <option value="show">Show - Display colorful badge on emails</option>
-                      <option value="hide">Hide - Don't show badge on emails</option>
+                      <option value="show">
+                        Show - Display colorful badge on emails
+                      </option>
+                      <option value="hide">
+                        Hide - Don't show badge on emails
+                      </option>
                     </select>
                     <p className="text-xs text-muted-foreground">
-                      Decide if your Thread Stream Card should draw a colorful badge pill next to the email's subject line!
+                      Decide if your Thread Stream Card should draw a colorful
+                      badge pill next to the email's subject line!
                     </p>
                   </div>
 
                   <Button
                     type="submit"
-                    disabled={!newLabelName.trim() || createLabelMutation.isPending}
+                    disabled={
+                      !newLabelName.trim() || createLabelMutation.isPending
+                    }
                     className="w-full"
                   >
                     <Plus className="h-4 w-4 mr-2" />
-                    {createLabelMutation.isPending ? "Creating..." : "Create Label"}
+                    {createLabelMutation.isPending
+                      ? "Creating..."
+                      : "Create Label"}
                   </Button>
                 </form>
               </div>
@@ -445,7 +530,10 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
       </DialogContent>
 
       {/* Edit Label Dialog */}
-      <Dialog open={!!editingLabel} onOpenChange={(open) => !open && setEditingLabel(null)}>
+      <Dialog
+        open={!!editingLabel}
+        onOpenChange={(open) => !open && setEditingLabel(null)}
+      >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Edit Label</DialogTitle>
@@ -471,15 +559,24 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
               <select
                 id="edit-label-list-vis"
                 value={editLabelListVisibility}
-                onChange={(e) => setEditLabelListVisibility(e.target.value as any)}
+                onChange={(e) =>
+                  setEditLabelListVisibility(e.target.value as any)
+                }
                 className="w-full bg-background rounded-lg border border-border px-3 py-2 text-sm outline-none focus:border-primary/50"
               >
-                <option value="labelShow">Show - Always visible in sidebar</option>
-                <option value="labelHide">Hide - Hidden in "More" dropdown</option>
-                <option value="labelShowIfUnread">Show if Unread - Only visible when unread</option>
+                <option value="labelShow">
+                  Show - Always visible in sidebar
+                </option>
+                <option value="labelHide">
+                  Hide - Hidden in "More" dropdown
+                </option>
+                <option value="labelShowIfUnread">
+                  Show if Unread - Only visible when unread
+                </option>
               </select>
               <p className="text-xs text-muted-foreground">
-                Decide if your Left Sidebar Menu Item should be hidden or visible.
+                Decide if your Left Sidebar Menu Item should be hidden or
+                visible.
               </p>
             </div>
 
@@ -488,14 +585,19 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
               <select
                 id="edit-msg-list-vis"
                 value={editMessageListVisibility}
-                onChange={(e) => setEditMessageListVisibility(e.target.value as any)}
+                onChange={(e) =>
+                  setEditMessageListVisibility(e.target.value as any)
+                }
                 className="w-full bg-background rounded-lg border border-border px-3 py-2 text-sm outline-none focus:border-primary/50"
               >
-                <option value="show">Show - Display colorful badge on emails</option>
+                <option value="show">
+                  Show - Display colorful badge on emails
+                </option>
                 <option value="hide">Hide - Don't show badge on emails</option>
               </select>
               <p className="text-xs text-muted-foreground">
-                Decide if your Thread Stream Card should draw a colorful badge pill next to the email's subject line!
+                Decide if your Thread Stream Card should draw a colorful badge
+                pill next to the email's subject line!
               </p>
             </div>
 
@@ -509,7 +611,9 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
               </Button>
               <Button
                 type="submit"
-                disabled={!editLabelName.trim() || updateLabelMutation.isPending}
+                disabled={
+                  !editLabelName.trim() || updateLabelMutation.isPending
+                }
               >
                 {updateLabelMutation.isPending ? "Saving..." : "Save Changes"}
               </Button>

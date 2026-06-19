@@ -49,7 +49,7 @@ Provide a comprehensive meeting summary with key points, agenda items, any deadl
 
   try {
     const { object: summaryData } = await generateObject({
-      model: openrouter("google/gemini-2.5-flash"),
+      model: openrouter("mistralai/mistral-nemo"),
       schema: summarySchema,
       prompt: summaryPrompt,
     });

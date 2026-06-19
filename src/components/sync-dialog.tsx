@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { syncClient } from "@/tanstack/clients/sync.client";
+import { useQueryClient } from "@tanstack/react-query";
 
 interface SyncDialogProps {
   isOpen: boolean;
@@ -18,6 +19,7 @@ interface SyncDialogProps {
 }
 
 export function SyncDialog({ isOpen, onOpenChange }: SyncDialogProps) {
+  const queryClient = useQueryClient();
   const [syncMail, setSyncMail] = useState(true);
   const [syncCalendar, setSyncCalendar] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
@@ -64,10 +66,13 @@ export function SyncDialog({ isOpen, onOpenChange }: SyncDialogProps) {
       const results = await Promise.all(promises);
       console.log("Sync results:", results);
 
-      // Close dialog after a short delay to show completion
+      // Invalidate queries so TanStack refetches the fresh database data
+      await queryClient.invalidateQueries();
+
+      // Close dialog after a 5 second delay to let background db writes finish
       setTimeout(() => {
         onOpenChange(false);
-      }, 500);
+      }, 5000);
     } catch (err) {
       console.error("Sync error:", err);
       setError(err instanceof Error ? err.message : "Sync failed");

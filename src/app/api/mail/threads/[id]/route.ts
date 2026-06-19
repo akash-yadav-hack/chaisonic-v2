@@ -91,6 +91,7 @@ export async function GET(
         id: corsairEntities.id,
         entityId: corsairEntities.entityId,
         rawData: corsairEntities.data,
+        metadata: corsairEntities.metadata,
         createdAt: corsairEntities.createdAt,
       })
       .from(corsairEntities)
@@ -111,7 +112,50 @@ export async function GET(
       );
     }
 
-    const gmailPayload = (message[0].rawData as any) || {};
+    let msgData = message[0];
+    let metadata = (msgData.metadata as any) || {};
+    const hasAiProcessed = !!(metadata.category && metadata.aiSummary);
+
+    if (!hasAiProcessed) {
+      console.log(`[GET Thread Detail] Message ${messageId} is missing AI metadata. Processing on-demand...`);
+      const gmailPayload = (msgData.rawData as any) || {};
+      const messageWithId = {
+        ...gmailPayload,
+        id: msgData.entityId,
+        threadId: gmailPayload.threadId || msgData.entityId,
+        snippet: gmailPayload.snippet || "",
+      };
+
+      // Import the processor dynamically to avoid circular dependencies if any
+      const { processIncomingEmailAI } = await import("@/server/ai-processor");
+      await processIncomingEmailAI(user.id, msgData.entityId, messageWithId);
+
+      // Re-fetch the message to get the updated metadata
+      const updatedMessage = await db
+        .select({
+          id: corsairEntities.id,
+          entityId: corsairEntities.entityId,
+          rawData: corsairEntities.data,
+          metadata: corsairEntities.metadata,
+          createdAt: corsairEntities.createdAt,
+        })
+        .from(corsairEntities)
+        .innerJoin(corsairAccounts, eq(corsairEntities.accountId, corsairAccounts.id))
+        .where(
+          and(
+            eq(corsairAccounts.tenantId, user.id),
+            eq(corsairEntities.entityId, messageId),
+            eq(corsairEntities.entityType, "messages")
+          )
+        )
+        .limit(1);
+
+      if (updatedMessage && updatedMessage.length > 0) {
+        msgData = updatedMessage[0];
+      }
+    }
+
+    const gmailPayload = (msgData.rawData as any) || {};
     const headers = gmailPayload.payload?.headers || [];
 
     const subject = headers.find((h: any) => h.name?.toLowerCase() === "subject")?.value || "(No Subject)";
@@ -124,14 +168,16 @@ export async function GET(
     return NextResponse.json({
       success: true,
       data: {
-        id: message[0].entityId,
+        id: msgData.entityId,
         sender,
         receiver,
         subject,
         snippet: gmailPayload.snippet || "",
         body,
-        date: gmailPayload.date || message[0].createdAt.toISOString(),
+        date: gmailPayload.date || msgData.createdAt.toISOString(),
         attachments: attachments.length > 0 ? attachments : undefined,
+        metadata: msgData.metadata || {},
+        labelIds: gmailPayload.labelIds || [],
       },
       error: null,
     });

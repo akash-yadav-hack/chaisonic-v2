@@ -185,9 +185,11 @@ export function ContextPaneDraft({
                       key={reply}
                       variant="outline"
                       size="sm"
+                      title={reply}
+                      className="w-fit max-w-[220px]"
                       onClick={() => handleSmartReplyClick(reply)}
                     >
-                      + {reply}
+                      <span className="truncate">+ {reply}</span>
                     </Button>
                   ))}
                 </div>
@@ -199,7 +201,9 @@ export function ContextPaneDraft({
 
       <style>{`
         .tiptap-draft {
-          min-height: 140px;
+          min-height: 150px;
+          max-height: 250px;
+          overflow-y: auto;
           padding: 11px;
         }
         .tiptap-draft .ProseMirror {

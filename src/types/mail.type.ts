@@ -80,6 +80,8 @@ export interface Thread {
   subject: string;
   snippet: string;
   date: string;
+  priority?: string | null;
+  labelIds?: string[] | null;
 }
 
 export interface AutopilotRule {

@@ -77,10 +77,20 @@ export async function POST(request: NextRequest) {
         break;
     }
 
+    let labelIdsToSet: string[] = [];
+    if (action === "archive") {
+      labelIdsToSet = ["ARCHIVE"];
+    } else if (action === "star") {
+      labelIdsToSet = ["IMPORTANT"];
+    } else {
+      labelIdsToSet = ["INBOX"];
+    }
+
     await db
       .update(corsairEntities)
       .set({
         metadata: sql`jsonb_set(${corsairEntities.metadata}, '{category}', ${JSON.stringify(newCategory)})`,
+        data: sql`jsonb_set(${corsairEntities.data}, '{labelIds}', ${JSON.stringify(labelIdsToSet)}::jsonb)`,
       })
       .where(
         and(

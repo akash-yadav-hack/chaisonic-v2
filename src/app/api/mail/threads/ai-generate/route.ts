@@ -13,7 +13,7 @@ const openrouter = createOpenAI({
 });
 
 type PriorityLevel = "HIGH" | "MEDIUM" | "LOW";
-type Category = "inbox" | "vip" | "newsletter" | "archive";
+type Category = "INBOX" | "VIP" | "NEWSLETTER" | "ARCHIVE";
 
 export async function POST(request: NextRequest) {
   try {
@@ -23,11 +23,11 @@ export async function POST(request: NextRequest) {
     if (!threadId || !snippet) {
       return NextResponse.json(
         { success: false, error: "Missing threadId or snippet" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
-    const systemCategories = ["inbox", "vip", "newsletter", "archive"];
+    const systemCategories = ["INBOX", "VIP", "NEWSLETTER", "ARCHIVE"];
 
     const prompt = `
       Analyze this email and help the user respond efficiently:
@@ -40,20 +40,20 @@ export async function POST(request: NextRequest) {
          - HIGH: Urgent, action-required, from important contacts
          - MEDIUM: Regular business or personal emails
          - LOW: Marketing, promotional, or subscription content
-      2. Classify into Category: ${systemCategories.join(", ")}
-         - inbox: Regular business or personal emails
-         - vip: From important contacts or marked as VIP
-         - newsletter: Marketing, promotional, or subscription content
-         - archive: Already processed or archived emails
+      2. Classify into Category (MUST be uppercase): ${systemCategories.join(", ")}
+         - INBOX: Regular business or personal emails
+         - VIP: From important contacts or marked as VIP
+         - NEWSLETTER: Marketing, promotional, or subscription content
+         - ARCHIVE: Already processed or archived emails
       3. Create a clear summary (1-2 sentences max)
       4. Generate 3 quick reply options (professional, casual, action-oriented)
     `;
 
     const { object: aiData } = await generateObject({
-      model: openrouter("google/gemini-2.5-flash"),
+      model: openrouter("mistralai/mistral-nemo"),
       schema: z.object({
         priority: z.enum(["HIGH", "MEDIUM", "LOW"]),
-        category: z.enum(["inbox", "vip", "newsletter", "archive"]),
+        category: z.enum(["INBOX", "VIP", "NEWSLETTER", "ARCHIVE"]),
         summary: z.string().describe("Clear summary of email's main purpose"),
         smartReplies: z
           .array(z.string())
@@ -114,7 +114,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(
       { success: false, error: errMsg },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

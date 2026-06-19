@@ -6,11 +6,13 @@ import { EmailActionButtons } from "./email-action-buttons";
 interface ContextPaneHeaderProps {
   thread: Thread;
   onArchive: () => void;
+  fullMessage?: any;
 }
 
 export function ContextPaneHeader({
   thread,
   onArchive,
+  fullMessage,
 }: ContextPaneHeaderProps) {
   return (
     <div className="flex-none bg-card/50 backdrop-blur-sm border-b border-border p-4 space-y-3">
@@ -23,6 +25,7 @@ export function ContextPaneHeader({
           {/* Email Action Buttons */}
           <EmailActionButtons
             threadId={thread.threadId}
+            fullMessage={fullMessage}
           />
         </div>
       </div>
