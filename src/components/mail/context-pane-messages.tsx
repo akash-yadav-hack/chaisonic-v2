@@ -40,7 +40,9 @@ export function ContextPaneMessages({ thread, fullMessage, isLoading }: ContextP
                 <div>
                   <p className="text-sm font-semibold text-foreground">{senderName}</p>
                   <p className="text-xs text-muted-foreground">
-                    {new Date(senderDate).toLocaleDateString([], {
+                    {new Date(
+                      isNaN(Number(senderDate)) ? senderDate : Number(senderDate)
+                    ).toLocaleDateString([], {
                       weekday: "short",
                       year: "numeric",
                       month: "short",

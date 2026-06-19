@@ -134,7 +134,9 @@ export async function GET(
           sql`(${corsairEntities.data}->>'threadId') = ${threadId}`
         )
       )
-      .orderBy(sql`coalesce((${corsairEntities.data}->>'internalDate')::bigint, 0) ASC`);
+      .orderBy(
+        sql`coalesce((${corsairEntities.data}->>'internalDate')::bigint, (extract(epoch from ${corsairEntities.createdAt}) * 1000)::bigint) ASC`
+      );
 
 
 
@@ -156,7 +158,7 @@ export async function GET(
         subject,
         snippet: gmailPayload.snippet || "",
         body,
-        date: gmailPayload.date || msg.createdAt.toISOString(),
+        date: gmailPayload.internalDate || msg.createdAt.toISOString(),
         attachments: attachments.length > 0 ? attachments : undefined,
         metadata: msg.metadata || {},
         labelIds: gmailPayload.labelIds || [],
