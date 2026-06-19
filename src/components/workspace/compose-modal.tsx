@@ -34,12 +34,16 @@ export function ComposeModal() {
   const [attachments, setAttachments] = useState<AttachmentFile[]>([]);
   const [totalAttachmentSize, setTotalAttachmentSize] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
+  const [hasContent, setHasContent] = useState(false);
   const toInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const editor = useEditor({
     extensions: [StarterKit, Link.configure({ openOnClick: false })],
     content: "",
+    onUpdate: ({ editor }) => {
+      setHasContent(editor.getText().trim().length > 0);
+    },
   });
 
   useEffect(() => {
@@ -63,6 +67,7 @@ export function ComposeModal() {
     setAttachments([]);
     setShowCc(false);
     setShowBcc(false);
+    setHasContent(false);
   };
 
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -170,7 +175,6 @@ export function ComposeModal() {
     }
   };
 
-  const hasContent = editor?.getText().trim().length ?? 0 > 0;
   const canSend = hasContent && toEmail.trim().length > 0 && subject.trim().length > 0;
 
   return (

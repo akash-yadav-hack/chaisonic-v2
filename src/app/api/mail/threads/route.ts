@@ -99,7 +99,13 @@ export async function GET(request: Request) {
         FROM ${corsairEntities}
         WHERE ${corsairEntities.accountId} = ${accountId}
           AND ${corsairEntities.entityType} = 'messages'
-          AND ${corsairEntities.data}->'labelIds' @> ${JSON.stringify([label])}::jsonb
+          AND (${corsairEntities.data}->>'threadId') IN (
+            SELECT DISTINCT (sub_msg.data->>'threadId')
+            FROM ${corsairEntities} sub_msg
+            WHERE sub_msg.account_id = ${accountId}
+              AND sub_msg.entity_type = 'messages'
+              AND sub_msg.data->'labelIds' @> ${JSON.stringify([label])}::jsonb
+          )
         ORDER BY (${corsairEntities.data}->>'threadId'), 
                  coalesce((${corsairEntities.data}->>'internalDate')::bigint, 0) DESC
       ) as unique_threads`)
