@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { corsairEntities, corsairAccounts } from "@/db/schema";
 import { getAuthenticatedUserOrThrow } from "@/lib/auth";
 import { and, eq, sql } from "drizzle-orm";
+import { extractEmailHeaders, parseMessageDate } from "@/lib/mail-utils";
 
 interface MIMEPart {
   mimeType?: string;
@@ -142,14 +143,19 @@ export async function GET(
 
     const mappedMessages = messages.map((msg) => {
       const gmailPayload = (msg.rawData as any) || {};
-      const headers = gmailPayload.payload?.headers || [];
+      const headerData = extractEmailHeaders(gmailPayload.payload?.headers);
 
-      const subject = headers.find((h: any) => h.name?.toLowerCase() === "subject")?.value || "(No Subject)";
-      const sender = headers.find((h: any) => h.name?.toLowerCase() === "from")?.value || "(Unknown Sender)";
-      const receiver = headers.find((h: any) => h.name?.toLowerCase() === "to")?.value || "(Unknown Receiver)";
+      const subject = headerData.subject || "(No Subject)";
+      const sender = headerData.sender || "(Unknown Sender)";
+      const receiver = headerData.to || "(Unknown Receiver)";
 
       const body = extractBodyFromPayload(gmailPayload.payload) || gmailPayload.snippet || "";
       const attachments = extractAttachmentsFromPayload(gmailPayload.payload);
+
+      const parsedDate = parseMessageDate(
+        gmailPayload.payload?.headers?.find((h: any) => h.name?.toLowerCase() === "date")?.value,
+        gmailPayload.internalDate || msg.createdAt
+      );
 
       return {
         id: msg.entityId,
@@ -158,7 +164,7 @@ export async function GET(
         subject,
         snippet: gmailPayload.snippet || "",
         body,
-        date: gmailPayload.internalDate || msg.createdAt.toISOString(),
+        date: parsedDate.dateValue.getTime().toString(),
         attachments: attachments.length > 0 ? attachments : undefined,
         metadata: msg.metadata || {},
         labelIds: gmailPayload.labelIds || [],
@@ -166,8 +172,8 @@ export async function GET(
     });
 
     const sortedMessages = mappedMessages.sort((a, b) => {
-      const timeA = isNaN(Number(a.date)) ? new Date(a.date).getTime() : Number(a.date);
-      const timeB = isNaN(Number(b.date)) ? new Date(b.date).getTime() : Number(b.date);
+      const timeA = Number(a.date);
+      const timeB = Number(b.date);
       return timeA - timeB;
     });
 
