@@ -6,7 +6,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 # Corsair Integration Guidelines
 
-When writing code that uses Corsair:
+When writing code that uses Corsair:,
 
 1. Run `bunx @corsair-dev/cli list` to discover available operations.
    - Example (all): `bunx @corsair-dev/cli list`
