@@ -2,8 +2,8 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
 
-// 1. Fixed: Added exact match for '/auth/callback' just in case 
-const publicRoutes = ["/", "/login", "/signup", "/callback", "/auth/callback"];
+// 1. Fixed: Added exact match for '/auth/callback' and webhook/callback endpoints
+const publicRoutes = ["/", "/login", "/signup", "/callback", "/auth/callback", "/api/webhooks", "/api/corsair/callback"];
 
 export async function middleware(request: NextRequest) {
   // Get the response object containing the cookie headers from Supabase
