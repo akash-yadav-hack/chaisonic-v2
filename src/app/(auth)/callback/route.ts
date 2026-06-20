@@ -3,6 +3,8 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { env } from "@/lib/env";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
@@ -12,6 +14,9 @@ export async function GET(request: Request) {
     const cookieStore = await cookies();
     const response = NextResponse.redirect(`${origin}${next}`);
     
+    // Disable caching for the OAuth redirect response
+    response.headers.set("Cache-Control", "no-store, max-age=0, must-revalidate");
+
     const supabase = createServerClient(
       env.NEXT_PUBLIC_SUPABASE_URL,
       env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
@@ -44,6 +49,8 @@ export async function GET(request: Request) {
     console.warn("[Auth Callback Warn] Authorization code missing in request URL query params.");
   }
 
-  return NextResponse.redirect(`${origin}/login?error=auth_error`);
+  const errorResponse = NextResponse.redirect(`${origin}/login?error=auth_error`);
+  errorResponse.headers.set("Cache-Control", "no-store, max-age=0, must-revalidate");
+  return errorResponse;
 }
 
