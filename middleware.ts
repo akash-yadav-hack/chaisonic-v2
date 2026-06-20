@@ -1,9 +1,12 @@
+// middleware.ts
 import { type NextRequest, NextResponse } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
 
-const publicRoutes = ["/", "/login", "/signup", "/callback"];
+// 1. Fixed: Added exact match for '/auth/callback' just in case 
+const publicRoutes = ["/", "/login", "/signup", "/callback", "/auth/callback"];
 
 export async function middleware(request: NextRequest) {
+  // Get the response object containing the cookie headers from Supabase
   const { supabaseResponse, user } = await updateSession(request);
 
   const isPublicRoute = publicRoutes.some(
@@ -12,23 +15,40 @@ export async function middleware(request: NextRequest) {
       request.nextUrl.pathname.startsWith(`${route}/`),
   );
 
-  // Redirect unauthenticated users to login if they try to access a non-public route
+  // 2. If unauthenticated and trying to access a private route
   if (!user && !isPublicRoute) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.searchParams.set("redirectTo", request.nextUrl.pathname);
-    return NextResponse.redirect(url);
+
+    // Create the redirect response
+    const redirectResponse = NextResponse.redirect(url);
+
+    // CRITICAL FIX: Copy the updated cookies to the redirect response
+    supabaseResponse.cookies.getAll().forEach((cookie) => {
+      redirectResponse.cookies.set(cookie.name, cookie.value);
+    });
+
+    return redirectResponse;
   }
 
-  // Redirect authenticated users away from auth pages
+  // 3. If authenticated and trying to hit login/signup pages
   if (
     user &&
     (request.nextUrl.pathname === "/login" ||
       request.nextUrl.pathname === "/signup")
   ) {
-    return NextResponse.redirect(new URL("/dashboard", request.url));
+    const redirectResponse = NextResponse.redirect(new URL("/dashboard", request.url));
+
+    // CRITICAL FIX: Copy the updated cookies to the redirect response
+    supabaseResponse.cookies.getAll().forEach((cookie) => {
+      redirectResponse.cookies.set(cookie.name, cookie.value);
+    });
+
+    return redirectResponse;
   }
 
+  // Otherwise, return the safe supabaseResponse carrying all fresh cookies
   return supabaseResponse;
 }
 
