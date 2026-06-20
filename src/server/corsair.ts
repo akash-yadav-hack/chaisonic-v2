@@ -15,88 +15,60 @@ export const corsair = createCorsair({
       webhookHooks: {
         messageChanged: {
           after: async (ctx: GmailContext, response) => {
-            console.log("[Corsair Hook] messageChanged.after hook triggered. Success:", response.success, "TenantId:", ctx.tenantId);
-            if (!response.success || !ctx.tenantId) {
-              console.log("[Corsair Hook] Exiting hook: success is false or tenantId is missing");
-              return;
-            }
-            const resType = response.data?.type;
-            console.log("[Corsair Hook] Response event type:", resType);
-            if (resType !== "messageReceived" && resType !== "messageLabelChanged") {
-              console.log("[Corsair Hook] Exiting hook: event type is neither messageReceived nor messageLabelChanged");
-              return;
-            }
-            console.log("[Corsair Hook] Raw Response Data:", JSON.stringify(response.data).slice(0, 500));
-            try {
-              console.log(`[Corsair Hook] Fetching latest inbox messages from Google API for tenant ${ctx.tenantId}...`);
-              const tenantClient = corsair.withTenant(ctx.tenantId);
+            const tenantId = ctx.tenantId;
 
-              // 1. Fetch the latest inbox messages
-              const listRes = await tenantClient.gmail.api.messages.list({
-                userId: "me",
-                q: "in:inbox",
-                maxResults: 2,
-              });
+            // Only act if the webhook confirms a new message was received
+            if (
+              response.success &&
+              response.data?.type === "messageReceived" &&
+              tenantId
+            ) {
+              try {
+                const tenantClient = corsair.withTenant(tenantId);
 
-              const inboxMessages = listRes.messages || [];
-              console.log(`[Corsair Hook] Found ${inboxMessages.length} inbox messages from Google list API`);
-              if (!inboxMessages.length) {
-                console.log("[Corsair Hook] No inbox messages found. Exiting hook.");
-                return;
-              }
+                // Retrieve the decrypted access token to call the Gmail API directly
+                // to prevent Corsair from automatically caching incomplete stubs in the DB
+                const accessToken =
+                  await tenantClient.gmail.keys.get_access_token();
+                if (!accessToken) return;
 
-              for (const basicMsg of inboxMessages) {
-                const messageId = basicMsg.id;
-                if (!messageId) {
-                  console.log("[Corsair Hook] Skipping message with missing ID");
-                  continue;
-                }
-                console.log(`[Corsair Hook] Fetching full details for message: ${messageId}`);
+                const listRes = await fetch(
+                  "https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=3",
+                  {
+                    headers: { Authorization: `Bearer ${accessToken}` },
+                  },
+                );
+                if (!listRes.ok) return;
 
-                // 2. Fetch the message details
-                const fullMessage = await tenantClient.gmail.api.messages.get({
-                  id: messageId,
+                const messageList = await listRes.json();
+                const messages = (messageList.messages || []);
+                if (messages.length === 0) return;
+
+                // 2. Fetch full details for the absolute newest message
+                // (Optimized default path: grab the very top message)
+                const primaryMessageId = messages[0].id;
+                if (!primaryMessageId) return;
+
+                // Calling api.messages.get automatically fetches the full content
+                // and caches it completely in the local database
+                const message = await tenantClient.gmail.api.messages.get({
                   userId: "me",
-                  format: "full",
+                  id: primaryMessageId,
                 });
 
-                const isSent = fullMessage.labelIds?.includes("SENT");
-                const isDraft = fullMessage.labelIds?.includes("DRAFT");
-                console.log(`[Corsair Hook] Message ${messageId} properties - isSent: ${isSent}, isDraft: ${isDraft}`);
+                if (message.id) {
+                  const typedMessage = { ...message, id: message.id };
 
-                if (!isSent && !isDraft && fullMessage.id) {
-                  console.log(`[Corsair Hook] Querying cached message from local DB for: ${messageId}`);
-                  const cached = await tenantClient.gmail.db.messages.findByEntityId(messageId);
-                  const isPlaceholder = !!(cached && cached.data && !cached.data.payload && !cached.data.snippet);
-                  const metadata = (cached as any)?.metadata || {};
-                  const hasAiProcessed = !!(metadata.category && metadata.aiSummary);
-                  console.log(`[Corsair Hook] Cache state for ${messageId} - cached: ${!!cached}, isPlaceholder: ${isPlaceholder}, hasAiProcessed: ${hasAiProcessed}`);
-
-                  // If it's a new email OR currently cached as a placeholder OR has not been processed by AI
-                  if (!cached || isPlaceholder || !hasAiProcessed) {
-                    console.log(`[Corsair Hook] Upserting details to DB cache for message ${messageId}...`);
-                    const messageWithId = {
-                      ...fullMessage,
-                      id: fullMessage.id,
-                    };
-
-                    // Upsert details to cache
-                    await tenantClient.gmail.db.messages.upsertByEntityId(messageId, messageWithId);
-                    console.log(`[Corsair Hook] Successfully cached message ${messageId} in DB.`);
-
-                    // Run AI Autopilot processing
-                    console.log(`[Corsair Hook] Starting AI Autopilot processing for message ${messageId}...`);
-                    await processIncomingEmailAI(ctx.tenantId, messageId, messageWithId);
-                    console.log(`[Corsair Hook] Finished AI Autopilot processing for message ${messageId}.`);
-                  } else {
-                    console.log(`[Corsair Hook] Message ${messageId} is already fully cached and AI processed. Skipping.`);
-                  }
-                } else {
-                  console.log(`[Corsair Hook] Message ${messageId} is a sent/draft message. Skipping cache/AI processing.`);
+                  // Trigger the background AI processor
+                  await processIncomingEmailAI(
+                    tenantId,
+                    primaryMessageId,
+                    typedMessage,
+                  );
                 }
+              } catch (err) {
+                console.error("[Autopilot Engine Failure]:", err);
               }
-            } catch (err) {
-              console.error("[Corsair Hook Error]:", err);
             }
           },
         },
