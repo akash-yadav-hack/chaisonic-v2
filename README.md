@@ -3,7 +3,7 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 ## Getting Started
 jn
 First, run the developmentd serverrendfdfdfdfdjnsd
-dd
+ddbb
 ```bash
 npm run dev
 # or
