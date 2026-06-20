@@ -147,6 +147,8 @@ export const useSendEmailMutation = () => {
       await mailClient.sendEmail(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: mailKeys.allThreads });
+      queryClient.invalidateQueries({ queryKey: ["mail", "message"] });
+      queryClient.invalidateQueries({ queryKey: mailKeys.counts });
     },
   });
 };
