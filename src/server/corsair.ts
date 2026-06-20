@@ -17,10 +17,10 @@ export const corsair = createCorsair({
           after: async (ctx: GmailContext, response) => {
             const tenantId = ctx.tenantId;
 
-            // Only act if the webhook confirms a new message was received
+            // Only act if the webhook confirms a new message was received or labels changed
             if (
               response.success &&
-              response.data?.type === "messageReceived" &&
+              (response.data?.type === "messageReceived" || response.data?.type === "messageLabelChanged") &&
               tenantId
             ) {
               try {
