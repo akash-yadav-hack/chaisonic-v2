@@ -51,7 +51,6 @@ export const metadata: Metadata = {
     description:
       "Command your day in seconds. Natural language AI automation for email and calendar. Keyboard-first. Lightning fast.",
   },
-  viewport: "width=device-width, initial-scale=1, maximum-scale=5",
   robots: "index, follow",
 };
 
