@@ -46,6 +46,26 @@ export async function POST(request: NextRequest) {
     const tenant = corsair.withTenant(user.id);
     const timezone = "UTC";
 
+    // Validate and normalize ISO datetimes to prevent Google API 400 "The specified time range is empty"
+    let startDateTime = validatedData.start.dateTime;
+    let endDateTime = validatedData.end.dateTime;
+
+    if (startDateTime && !startDateTime.endsWith("Z") && !/[+-]\d{2}:\d{2}$/.test(startDateTime)) {
+      startDateTime = new Date(startDateTime).toISOString();
+    }
+    if (endDateTime && !endDateTime.endsWith("Z") && !/[+-]\d{2}:\d{2}$/.test(endDateTime)) {
+      endDateTime = new Date(endDateTime).toISOString();
+    }
+
+    if (startDateTime && endDateTime) {
+      const sMs = new Date(startDateTime).getTime();
+      const eMs = new Date(endDateTime).getTime();
+      if (eMs <= sMs) {
+        // Guarantee end is after start (default 1 hour interval)
+        endDateTime = new Date(sMs + 60 * 60 * 1000).toISOString();
+      }
+    }
+
     const attendeesList = validatedData.attendees?.map((a) => ({
       email: a.email,
       ...(a.displayName && { displayName: a.displayName }),
@@ -59,12 +79,14 @@ export async function POST(request: NextRequest) {
         description: validatedData.description,
         location: validatedData.location,
         start: {
-          dateTime: validatedData.start.dateTime,
-          timeZone: validatedData.start.dateTime ? (validatedData.start.timeZone || timezone) : undefined,
+          dateTime: startDateTime || undefined,
+          date: (!startDateTime && validatedData.start.date) ? validatedData.start.date : undefined,
+          timeZone: startDateTime ? (validatedData.start.timeZone || timezone) : undefined,
         },
         end: {
-          dateTime: validatedData.end.dateTime,
-          timeZone: validatedData.end.dateTime ? (validatedData.end.timeZone || timezone) : undefined,
+          dateTime: endDateTime || undefined,
+          date: (!endDateTime && validatedData.end.date) ? validatedData.end.date : undefined,
+          timeZone: endDateTime ? (validatedData.end.timeZone || timezone) : undefined,
         },
         ...(attendeesList && attendeesList.length > 0 && { attendees: attendeesList }),
         ...(validatedData.colorId && { colorId: validatedData.colorId }),
