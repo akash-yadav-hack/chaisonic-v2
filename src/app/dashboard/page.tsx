@@ -9,7 +9,7 @@ export default async function DashboardPage({
 }) {
   const params = await searchParams;
   if (params.error) {
-    redirect(`/?error=${encodeURIComponent(params.error)}`);
+    redirect(`/login?error=${encodeURIComponent(params.error)}`);
   }
   redirect("/");
 }

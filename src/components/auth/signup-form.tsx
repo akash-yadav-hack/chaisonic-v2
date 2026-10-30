@@ -55,7 +55,6 @@ type SignupFormValues = z.infer<typeof signupSchema>;
 
 export function SignupForm() {
   const [isLoading, setIsLoading] = useState(false);
-  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const router = useRouter();
   const supabase = createClient();
 
@@ -99,24 +98,8 @@ export function SignupForm() {
     }
   }
 
-  async function onGoogleSignIn() {
-    setIsGoogleLoading(true);
-    try {
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: `${window.location.origin}/callback`,
-        },
-      });
-
-      if (error) {
-        toast.error(error.message);
-      }
-    } catch (_error) {
-      toast.error("An unexpected error occurred.");
-    } finally {
-      setIsGoogleLoading(false);
-    }
+  function onGoogleSignIn() {
+    window.location.assign("/auth/google");
   }
 
   return (
@@ -243,13 +226,8 @@ export function SignupForm() {
             type="button"
             className="w-full border-input bg-background text-foreground hover:bg-accent hover:text-accent-foreground"
             onClick={onGoogleSignIn}
-            disabled={isGoogleLoading}
           >
-            {isGoogleLoading ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            ) : (
-              <FcGoogle className="mr-2 h-4 w-4" />
-            )}
+            <FcGoogle className="mr-2 h-4 w-4" />
             Google
           </Button>
         </CardContent>

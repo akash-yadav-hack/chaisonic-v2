@@ -2,7 +2,11 @@ import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 import { env } from "@/lib/env";
 
-const AUTH_CALLBACK_PATHS = new Set(["/callback", "/auth/callback"]);
+const AUTH_CALLBACK_PATHS = new Set([
+  "/callback",
+  "/auth/callback",
+  "/auth/google",
+]);
 
 const NO_CACHE_HEADERS = ["cache-control", "expires", "pragma"] as const;
 

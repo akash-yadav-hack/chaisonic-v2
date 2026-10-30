@@ -9,7 +9,7 @@ export async function GET(request: NextRequest) {
 
   if (!code) {
     return NextResponse.redirect(
-      new URL("/login?error=auth_error", origin),
+      new URL("/login?error=missing_code", origin),
     );
   }
 
@@ -39,11 +39,15 @@ export async function GET(request: NextRequest) {
   const { error } = await supabase.auth.exchangeCodeForSession(code);
 
   if (error) {
-    console.error("Supabase callback error:", error.message, error);
+    console.error("[auth/callback]", error.message, error.code);
     return NextResponse.redirect(
-      new URL("/login?error=auth_error", origin),
+      new URL(
+        `/login?error=${encodeURIComponent(error.message)}`,
+        origin,
+      ),
     );
   }
 
+  console.log("[auth/callback] session established, redirecting to", nextParam);
   return response;
 }

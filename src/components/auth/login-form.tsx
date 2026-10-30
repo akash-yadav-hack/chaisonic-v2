@@ -3,8 +3,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRight, Loader2, Lock, Mail } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { FcGoogle } from "react-icons/fc";
 import { toast } from "sonner";
@@ -45,9 +45,16 @@ type LoginFormValues = z.infer<typeof loginSchema>;
 
 export function LoginForm() {
   const [isLoading, setIsLoading] = useState(false);
-  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const router = useRouter();
+  const searchParams = useSearchParams();
   const supabase = createClient();
+
+  useEffect(() => {
+    const error = searchParams.get("error");
+    if (error) {
+      toast.error(decodeURIComponent(error.replace(/\+/g, " ")));
+    }
+  }, [searchParams]);
 
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -80,24 +87,8 @@ export function LoginForm() {
     }
   }
 
-  async function onGoogleSignIn() {
-    setIsGoogleLoading(true);
-    try {
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: `${window.location.origin}/callback`,
-        },
-      });
-
-      if (error) {
-        toast.error(error.message);
-      }
-    } catch (_error) {
-      toast.error("An unexpected error occurred.");
-    } finally {
-      setIsGoogleLoading(false);
-    }
+  function onGoogleSignIn() {
+    window.location.assign("/auth/google");
   }
 
   return (
@@ -181,13 +172,8 @@ export function LoginForm() {
             type="button"
             className="w-full border-input bg-background text-foreground hover:bg-accent hover:text-accent-foreground"
             onClick={onGoogleSignIn}
-            disabled={isGoogleLoading}
           >
-            {isGoogleLoading ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            ) : (
-              <FcGoogle className="mr-2 h-4 w-4" />
-            )}
+            <FcGoogle className="mr-2 h-4 w-4" />
             Google
           </Button>
         </CardContent>
