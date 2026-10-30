@@ -47,6 +47,22 @@ ${attendees && attendees.length > 0 ? `Attendees: ${attendees.map((a: any) => a.
 
 Provide a comprehensive meeting summary with key points, agenda items, any deadlines mentioned, and preparation notes.`;
 
+  const apiKey = process.env.OPENROUTER_API_KEY;
+  const isKeyMissingOrPlaceholder =
+    !apiKey ||
+    apiKey === "YOUR_REAL_OPENROUTER_KEY" ||
+    apiKey.trim() === "";
+
+  if (isKeyMissingOrPlaceholder) {
+    return {
+      summary: `${title}: ${description || "No description provided."}`,
+      keyPoints: [title, "Add OPENROUTER_API_KEY in .env.local to enable full AI summaries."],
+      agenda: ["Review meeting topics", "Discuss action items"],
+      deadlines: [],
+      prepNotes: ["Verify event details with attendees"],
+    };
+  }
+
   try {
     const { object: summaryData } = await generateObject({
       model: openrouter("mistralai/mistral-nemo"),
@@ -57,8 +73,12 @@ Provide a comprehensive meeting summary with key points, agenda items, any deadl
     return summaryData;
   } catch (error) {
     console.error("Summary generation failed:", error);
-    throw new Error(
-      error instanceof Error ? error.message : "Failed to generate summary"
-    );
+    return {
+      summary: `${title}: ${description || "No description provided."}`,
+      keyPoints: [title],
+      agenda: [],
+      deadlines: [],
+      prepNotes: ["AI summary unavailable. Check your OpenRouter API key."],
+    };
   }
 }

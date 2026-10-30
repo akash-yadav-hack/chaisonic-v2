@@ -3,29 +3,27 @@
 import { useEffect, useRef } from "react";
 import { useInitialSync } from "@/tanstack/queries/sync.query";
 
-export function useFirstTimeSync() {
+export function useFirstTimeSync(enabled = false) {
   const syncMutation = useInitialSync();
   const hasRun = useRef(false);
 
   useEffect(() => {
-    // Only run once per session
-    if (hasRun.current) return;
+    // Only run if user is actually connected and hasn't run yet
+    if (!enabled || hasRun.current) return;
     hasRun.current = true;
 
     const triggerSync = async () => {
       try {
-        console.log("[FirstTimeSync] Checking if initial sync needed...");
+        console.log("[FirstTimeSync] Starting initial sync...");
         await syncMutation.mutateAsync();
       } catch (error) {
         console.warn("[FirstTimeSync] Sync error:", error);
-        // Don't block app if sync fails
       }
     };
 
-    // Trigger after a short delay to ensure auth is ready
     const timer = setTimeout(triggerSync, 500);
     return () => clearTimeout(timer);
-  }, [syncMutation]);
+  }, [enabled, syncMutation]);
 
   return {
     isLoading: syncMutation.isPending,

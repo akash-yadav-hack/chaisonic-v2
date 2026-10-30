@@ -8,12 +8,20 @@ export async function GET(request: Request) {
 
   if (code) {
     const supabase = await createClient();
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
 
-    if (!error) {
-      return NextResponse.redirect(`${origin}${next}`);
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+
+    if (error) {
+      console.error("Supabase callback error:", error.message);
+      console.error("Supabase error details:", error);
+    } else {
+      console.log("Supabase session exchange successful");
+
+      return NextResponse.redirect(new URL(next, origin));
     }
+  } else {
+    console.error("Supabase callback: authorization code is missing");
   }
 
-  return NextResponse.redirect(`${origin}/login?error=auth_error`);
+  return NextResponse.redirect(new URL("/login?error=auth_error", origin));
 }

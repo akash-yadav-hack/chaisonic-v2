@@ -117,6 +117,54 @@ Provide:
 Consider that high meeting density (>4 meetings/day) indicates burnout risk.
 Focus blocks should be realistic and based on actual calendar patterns.`;
 
+  // If OPENROUTER_API_KEY is missing or a placeholder, fallback to calculated heuristics gracefully
+  const apiKey = process.env.OPENROUTER_API_KEY;
+  const isKeyMissingOrPlaceholder =
+    !apiKey ||
+    apiKey === "YOUR_REAL_OPENROUTER_KEY" ||
+    apiKey.trim() === "";
+
+  if (isKeyMissingOrPlaceholder) {
+    const healthScore = Math.max(
+      10,
+      Math.min(100, Math.round(100 - avgMeetingsPerDay * 12))
+    );
+    const burnoutRisk: "low" | "medium" | "high" =
+      avgMeetingsPerDay > 5 ? "high" : avgMeetingsPerDay > 3 ? "medium" : "low";
+
+    return {
+      healthScore,
+      totalMeetings,
+      avgMeetingsPerDay: Math.round(avgMeetingsPerDay * 10) / 10,
+      totalFocusTime: Math.round(totalFocusTime * 10) / 10,
+      burnoutRisk,
+      burnoutWarning:
+        burnoutRisk === "high"
+          ? "High meeting density detected. Set your OPENROUTER_API_KEY in .env.local for full AI-generated insights."
+          : undefined,
+      suggestedFocusBlocks: [
+        {
+          day: "Tuesday",
+          time: "9:00 AM - 11:30 AM",
+          duration: 2.5,
+        },
+        {
+          day: "Thursday",
+          time: "2:00 PM - 4:30 PM",
+          duration: 2.5,
+        },
+      ],
+      productivityTrends: [
+        `You have ${totalMeetings} meetings recorded across ${uniqueDays} active days.`,
+        "Average of " + (Math.round(avgMeetingsPerDay * 10) / 10) + " meetings per day.",
+      ],
+      recommendations: [
+        "Protect morning hours for deep work blocks.",
+        "Add a valid OPENROUTER_API_KEY in .env.local to enable real-time AI calendar analysis.",
+      ],
+    };
+  }
+
   try {
     const { object: insights } = await generateObject({
       model: openrouter("mistralai/mistral-nemo"),
@@ -132,8 +180,16 @@ Focus blocks should be realistic and based on actual calendar patterns.`;
     };
   } catch (error) {
     console.error("Calendar health analysis failed:", error);
-    throw new Error(
-      error instanceof Error ? error.message : "Failed to analyze calendar health"
-    );
+    // Fallback instead of crashing the whole calendar view
+    return {
+      healthScore: 70,
+      totalMeetings,
+      avgMeetingsPerDay: Math.round(avgMeetingsPerDay * 10) / 10,
+      totalFocusTime: Math.round(totalFocusTime * 10) / 10,
+      burnoutRisk: "low",
+      suggestedFocusBlocks: [],
+      productivityTrends: ["AI analysis unavailable. Please check your OpenRouter API key."],
+      recommendations: ["Verify your OPENROUTER_API_KEY in .env.local."],
+    };
   }
 }

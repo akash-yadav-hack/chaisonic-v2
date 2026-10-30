@@ -2,6 +2,13 @@ import { z } from "zod";
 
 const isServer = typeof window === "undefined";
 
+if (isServer) {
+  // Only import and load dotenv in Node.js runtime (not in the browser bundle)
+  import("dotenv").then((dotenv) => {
+    dotenv.config({ path: ".env.local" });
+  }).catch(() => {});
+}
+
 // 1. Define Schemas
 const clientSchema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: z.string().url(),
@@ -10,7 +17,7 @@ const clientSchema = z.object({
 
 const serverSchema = z.object({
   DATABASE_URL: z.string().min(1).optional(),
-  OPENROUTER_API_KEY: z.string().min(1),
+  OPENROUTER_API_KEY: z.string().optional(),
 });
 
 // 2. Validate Client Variables (Always)

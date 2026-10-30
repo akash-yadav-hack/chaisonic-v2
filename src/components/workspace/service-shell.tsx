@@ -19,8 +19,8 @@ export function ServiceShell({ children }: ServiceShellProps) {
   // Fetch session connection configuration via TanStack Query
   const { data: session, isLoading } = useSession();
 
-  // Trigger first-time sync for new users
-  useFirstTimeSync();
+  // Trigger first-time sync only if both accounts are already connected
+  useFirstTimeSync(Boolean(session?.isGmailConnected && session?.isCalendarConnected));
 
   if (isLoading) {
     return (
