@@ -2,7 +2,6 @@ import { type GmailContext, gmail } from "@corsair-dev/gmail";
 import { googlecalendar } from "@corsair-dev/googlecalendar";
 import { createCorsair } from "corsair";
 import { Pool } from "pg";
-import { processIncomingEmailAI } from "./ai-processor";
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
@@ -59,7 +58,9 @@ export const corsair = createCorsair({
                 if (message.id) {
                   const typedMessage = { ...message, id: message.id };
 
-                  // Trigger the background AI processor
+                  const { processIncomingEmailAI } = await import(
+                    "./ai-processor"
+                  );
                   await processIncomingEmailAI(
                     tenantId,
                     primaryMessageId,
