@@ -1,18 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Nunito_Sans, Poppins } from "next/font/google";
+import { Geist } from "next/font/google";
 import "./globals.css";
 import { AppProvider } from "@/components/providers/app-provider";
 import { QueryProvider } from "@/components/providers/query-provider";
 import { cn } from "@/lib/utils";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
-
-const secondaryFont = Nunito_Sans({
-  variable: "--font-nunito-sans",
-  weight: ["300", "400", "500", "600", "700", "800", "900"],
-  subsets: ["latin"],
-  display: "swap",
-});
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -92,7 +85,7 @@ export default function RootLayout({
         />
       </head>
       <body
-        className={`${geist.variable} ${secondaryFont.variable} min-h-screen bg-sidebar font-sans antialiased`}
+        className={`${geist.variable} min-h-screen bg-sidebar font-sans antialiased`}
       >
         <QueryProvider>
           <AppProvider>{children}</AppProvider>
