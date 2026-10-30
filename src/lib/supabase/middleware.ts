@@ -2,7 +2,26 @@ import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 import { env } from "@/lib/env";
 
+const AUTH_CALLBACK_PATHS = new Set(["/callback", "/auth/callback"]);
+
+function isRefreshTokenError(error: { code?: string; message?: string } | null) {
+  if (!error) return false;
+  return (
+    error.code === "refresh_token_not_found" ||
+    error.message?.toLowerCase().includes("refresh token") === true
+  );
+}
+
 export async function updateSession(request: NextRequest) {
+  // OAuth callback must not call getUser() — stale cookies trigger refresh_token_not_found
+  // and can clear PKCE cookies before exchangeCodeForSession runs.
+  if (AUTH_CALLBACK_PATHS.has(request.nextUrl.pathname)) {
+    return {
+      supabaseResponse: NextResponse.next({ request }),
+      user: null,
+    };
+  }
+
   let supabaseResponse = NextResponse.next({
     request: {
       headers: request.headers,
@@ -32,10 +51,15 @@ export async function updateSession(request: NextRequest) {
     },
   );
 
-  // Refresh session
   const {
     data: { user },
+    error,
   } = await supabase.auth.getUser();
 
-  return { supabaseResponse, user };
+  if (isRefreshTokenError(error)) {
+    await supabase.auth.signOut();
+    return { supabaseResponse, user: null };
+  }
+
+  return { supabaseResponse, user: user ?? null };
 }
