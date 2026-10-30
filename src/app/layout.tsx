@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Nunito_Sans, Poppins } from "next/font/google";
 import "./globals.css";
 import { AppProvider } from "@/components/providers/app-provider";
@@ -13,6 +13,12 @@ const secondaryFont = Nunito_Sans({
   subsets: ["latin"],
   display: "swap",
 });
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 5,
+};
 
 export const metadata: Metadata = {
   title: "Chai Sonic | AI-Powered Email & Calendar Management",
