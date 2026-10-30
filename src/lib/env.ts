@@ -3,16 +3,16 @@ import { z } from "zod";
 const isServer = typeof window === "undefined";
 
 if (isServer) {
-  // Only import and load dotenv in Node.js runtime (not in the browser bundle)
-  import("dotenv").then((dotenv) => {
-    dotenv.config({ path: ".env.local" });
-  }).catch(() => {});
+  import("dotenv")
+    .then((dotenv) => {
+      dotenv.config({ path: ".env.local" });
+    })
+    .catch(() => {});
 }
 
-// 1. Define Schemas
 const clientSchema = z.object({
-  NEXT_PUBLIC_SUPABASE_URL: z.string().url().default("https://placeholder.supabase.co"),
-  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().min(1).default("placeholder_key"),
+  NEXT_PUBLIC_SUPABASE_URL: z.string().url(),
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
 });
 
 const serverSchema = z.object({
@@ -20,22 +20,38 @@ const serverSchema = z.object({
   OPENROUTER_API_KEY: z.string().optional(),
 });
 
-// 2. Validate Client Variables (Always, with build-time fallback)
-const clientParsed = clientSchema.safeParse({
-  NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL || (process.env.NODE_ENV === "production" ? undefined : "https://placeholder.supabase.co"),
-  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || (process.env.NODE_ENV === "production" ? undefined : "placeholder_key"),
-});
+function requirePublicEnv() {
+  const parsed = clientSchema.safeParse({
+    NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+  });
 
-const clientData = clientParsed.success ? clientParsed.data : {
-  NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL || "https://placeholder.supabase.co",
-  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || "placeholder_key",
-};
+  if (parsed.success) {
+    return parsed.data;
+  }
 
-// 3. Validate Server Variables (Only on Server)
+  if (process.env.NODE_ENV === "production") {
+    console.error(
+      "Missing NEXT_PUBLIC_SUPABASE_* env vars. Set them in Vercel for Production AND Preview (including build).",
+      parsed.error.format(),
+    );
+    throw new Error("Invalid public Supabase environment variables");
+  }
+
+  return {
+    NEXT_PUBLIC_SUPABASE_URL:
+      process.env.NEXT_PUBLIC_SUPABASE_URL ?? "https://placeholder.supabase.co",
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "placeholder_key",
+  };
+}
+
+const clientData = requirePublicEnv();
+
 let serverData: z.infer<typeof serverSchema> = {
   DATABASE_URL: process.env.DATABASE_URL,
-  OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY as string,
+  OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY,
 };
 
 if (isServer) {
@@ -45,7 +61,6 @@ if (isServer) {
   }
 }
 
-// 4. Export Combined
 export const env = {
   ...clientData,
   ...serverData,

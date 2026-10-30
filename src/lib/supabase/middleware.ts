@@ -4,29 +4,32 @@ import { env } from "@/lib/env";
 
 const AUTH_CALLBACK_PATHS = new Set(["/callback", "/auth/callback"]);
 
-function isRefreshTokenError(error: { code?: string; message?: string } | null) {
-  if (!error) return false;
-  return (
-    error.code === "refresh_token_not_found" ||
-    error.message?.toLowerCase().includes("refresh token") === true
-  );
+const NO_CACHE_HEADERS = ["cache-control", "expires", "pragma"] as const;
+
+/** Copy refreshed auth cookies + cache headers onto another response (required on Vercel). */
+export function mergeSupabaseCookies(
+  target: NextResponse,
+  source: NextResponse,
+) {
+  for (const cookie of source.cookies.getAll()) {
+    target.cookies.set(cookie.name, cookie.value);
+  }
+  for (const header of NO_CACHE_HEADERS) {
+    const value = source.headers.get(header);
+    if (value) target.headers.set(header, value);
+  }
+  return target;
 }
 
 export async function updateSession(request: NextRequest) {
-  // OAuth callback must not call getUser() — stale cookies trigger refresh_token_not_found
-  // and can clear PKCE cookies before exchangeCodeForSession runs.
   if (AUTH_CALLBACK_PATHS.has(request.nextUrl.pathname)) {
     return {
       supabaseResponse: NextResponse.next({ request }),
-      user: null,
+      user: null as { id: string } | null,
     };
   }
 
-  let supabaseResponse = NextResponse.next({
-    request: {
-      headers: request.headers,
-    },
-  });
+  let supabaseResponse = NextResponse.next({ request });
 
   const supabase = createServerClient(
     env.NEXT_PUBLIC_SUPABASE_URL,
@@ -36,30 +39,27 @@ export async function updateSession(request: NextRequest) {
         getAll() {
           return request.cookies.getAll();
         },
-        setAll(cookiesToSet) {
+        setAll(cookiesToSet, headers) {
           cookiesToSet.forEach(({ name, value }) =>
             request.cookies.set(name, value),
           );
-          supabaseResponse = NextResponse.next({
-            request,
-          });
+          supabaseResponse = NextResponse.next({ request });
           cookiesToSet.forEach(({ name, value, options }) =>
             supabaseResponse.cookies.set(name, value, options),
+          );
+          Object.entries(headers).forEach(([key, value]) =>
+            supabaseResponse.headers.set(key, value),
           );
         },
       },
     },
   );
 
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
+  const { data } = await supabase.auth.getClaims();
+  const sub = data?.claims?.sub;
 
-  if (isRefreshTokenError(error)) {
-    await supabase.auth.signOut();
-    return { supabaseResponse, user: null };
-  }
-
-  return { supabaseResponse, user: user ?? null };
+  return {
+    supabaseResponse,
+    user: sub ? { id: sub } : null,
+  };
 }

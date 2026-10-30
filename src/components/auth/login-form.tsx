@@ -83,16 +83,10 @@ export function LoginForm() {
   async function onGoogleSignIn() {
     setIsGoogleLoading(true);
     try {
-      // Clear broken/stale sessions so OAuth PKCE cookies are not fighting old refresh tokens
-      await supabase.auth.signOut();
-
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
           redirectTo: `${window.location.origin}/callback`,
-          queryParams: {
-            prompt: "select_account",
-          },
         },
       });
 
