@@ -33,11 +33,9 @@ export async function middleware(request: NextRequest) {
 
   const { supabaseResponse, user } = await updateSession(request);
 
-  const isPublicRoute =
-    pathname === "/" ||
-    publicRoutes.some(
-      (route) => pathname === route || pathname.startsWith(`${route}/`),
-    );
+  const isPublicRoute = publicRoutes.some(
+    (route) => pathname === route || pathname.startsWith(`${route}/`),
+  );
 
   if (!user && !isPublicRoute) {
     const url = request.nextUrl.clone();
@@ -49,9 +47,7 @@ export async function middleware(request: NextRequest) {
   }
 
   if (user && (pathname === "/login" || pathname === "/signup")) {
-    const redirectResponse = NextResponse.redirect(
-      new URL("/dashboard", request.url),
-    );
+    const redirectResponse = NextResponse.redirect(new URL("/", request.url));
     mergeSupabaseCookies(redirectResponse, supabaseResponse);
     return redirectResponse;
   }
