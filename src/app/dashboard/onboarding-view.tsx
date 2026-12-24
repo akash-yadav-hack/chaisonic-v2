@@ -42,6 +42,28 @@ export function OnboardingView({
     }
   };
 
+  const handleDisconnect = async (plugin: string) => {
+    setLoadingPlugin(plugin);
+    try {
+      const res = await fetch("/api/corsair/disconnect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plugin }),
+      });
+      if (!res.ok) {
+        throw new Error("Failed to disconnect");
+      }
+      toast.success(
+        `${plugin === "gmail" ? "Gmail" : "Google Calendar"} disconnected`,
+      );
+      window.location.reload();
+    } catch {
+      toast.error("Failed to disconnect account");
+    } finally {
+      setLoadingPlugin(null);
+    }
+  };
+
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-background text-foreground px-4 py-12">
       {/* Soft Premium Background Ambient Glows */}
@@ -81,23 +103,45 @@ export function OnboardingView({
               </div>
             </div>
 
-            <Button
-              size={"lg"}
-              onClick={() => handleConnect("gmail")}
-              disabled={isGmailConnected || loadingPlugin !== null}
-              variant={isGmailConnected ? "secondary" : "default"}
-              className="sm:w-28 shrink-0"
-            >
-              {loadingPlugin === "gmail" ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : isGmailConnected ? (
-                <span className="flex items-center gap-1.5">
-                  <Check className="h-4 w-4 text-success" /> Connected
-                </span>
-              ) : (
-                "Connect"
-              )}
-            </Button>
+            {isGmailConnected ? (
+              <div className="flex items-center gap-2 shrink-0">
+                <Button
+                  size="lg"
+                  disabled
+                  variant="secondary"
+                  className="sm:w-28"
+                >
+                  <span className="flex items-center gap-1.5">
+                    <Check className="h-4 w-4 text-success" /> Connected
+                  </span>
+                </Button>
+                <Button
+                  size="lg"
+                  variant="outline"
+                  onClick={() => handleDisconnect("gmail")}
+                  disabled={loadingPlugin !== null}
+                >
+                  {loadingPlugin === "gmail" ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    "Disconnect"
+                  )}
+                </Button>
+              </div>
+            ) : (
+              <Button
+                size="lg"
+                onClick={() => handleConnect("gmail")}
+                disabled={loadingPlugin !== null}
+                className="sm:w-28 shrink-0"
+              >
+                {loadingPlugin === "gmail" ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  "Connect"
+                )}
+              </Button>
+            )}
           </div>
 
           {/* Calendar Card */}
@@ -114,24 +158,45 @@ export function OnboardingView({
               </div>
             </div>
 
-            <Button
-              size={"lg"}
-
-              onClick={() => handleConnect("googlecalendar")}
-              disabled={isCalendarConnected || loadingPlugin !== null}
-              variant={isCalendarConnected ? "secondary" : "default"}
-              className="sm:w-28 shrink-0"
-            >
-              {loadingPlugin === "googlecalendar" ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : isCalendarConnected ? (
-                <span className="flex items-center gap-1.5">
-                  <Check className="h-4 w-4" /> Connected
-                </span>
-              ) : (
-                "Connect"
-              )}
-            </Button>
+            {isCalendarConnected ? (
+              <div className="flex items-center gap-2 shrink-0">
+                <Button
+                  size="lg"
+                  disabled
+                  variant="secondary"
+                  className="sm:w-28"
+                >
+                  <span className="flex items-center gap-1.5">
+                    <Check className="h-4 w-4" /> Connected
+                  </span>
+                </Button>
+                <Button
+                  size="lg"
+                  variant="outline"
+                  onClick={() => handleDisconnect("googlecalendar")}
+                  disabled={loadingPlugin !== null}
+                >
+                  {loadingPlugin === "googlecalendar" ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    "Disconnect"
+                  )}
+                </Button>
+              </div>
+            ) : (
+              <Button
+                size="lg"
+                onClick={() => handleConnect("googlecalendar")}
+                disabled={loadingPlugin !== null}
+                className="sm:w-28 shrink-0"
+              >
+                {loadingPlugin === "googlecalendar" ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  "Connect"
+                )}
+              </Button>
+            )}
           </div>
         </div>
 
